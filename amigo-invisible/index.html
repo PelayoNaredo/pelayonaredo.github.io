@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Amigo invisible</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="description" content="Sorteo de amigo invisible: cada una recibe su enlace y descubre a quién le regala." />
+  <meta property="og:title" content="Amigo invisible 🎁" />
+  <meta property="og:description" content="Abre tu enlace a solas y descubre a quién te toca regalar." />
+  <meta name="theme-color" content="#f6efe6" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,500&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --papel: #f6efe6;
+      --papel-2: #efe4d6;
+      --tinta: #2a1d1a;
+      --tinta-suave: #6d5b53;
+      --rojo: #b3262e;
+      --rojo-osc: #8c1c23;
+      --verde: #1f4d3a;
+      --oro: #c9a14a;
+      --linea: #e1d3c2;
+      --blanco: #fffaf4;
+      --radio: 18px;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body {
+      font-family: "DM Sans", system-ui, sans-serif;
+      color: var(--tinta);
+      background:
+        radial-gradient(circle at 15% 0%, #fbe9df 0, transparent 40%),
+        radial-gradient(circle at 100% 30%, #f0e6d2 0, transparent 45%),
+        var(--papel);
+      min-height: 100vh;
+      min-height: 100dvh;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    h1, h2, h3, .display { font-family: "Fraunces", Georgia, serif; font-weight: 700; letter-spacing: -0.01em; }
+    main { max-width: 560px; margin: 0 auto; padding: 32px 20px 64px; position: relative; z-index: 1; }
+
+    /* nieve */
+    .nieve { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+    .nieve i {
+      position: absolute; top: -10px; width: 6px; height: 6px; border-radius: 50%;
+      background: #fff; opacity: .8; box-shadow: 0 0 4px rgba(0,0,0,.05);
+      animation: caer linear infinite;
+    }
+    @keyframes caer { to { transform: translate3d(var(--dx, 20px), 105vh, 0); } }
+    @media (prefers-reduced-motion: reduce) { .nieve { display: none; } }
+
+    /* cabecera */
+    .marca { display: flex; align-items: center; gap: 10px; color: var(--rojo); font-weight: 700; font-size: 14px; letter-spacing: .08em; text-transform: uppercase; }
+    .marca::before { content: ""; width: 28px; height: 2px; background: currentColor; }
+    h1 { font-size: clamp(36px, 9vw, 52px); line-height: 1.02; margin: 10px 0 12px; }
+    h1 em { font-style: italic; font-weight: 500; color: var(--rojo); }
+    .intro { color: var(--tinta-suave); margin: 0 0 28px; font-size: 17px; }
+
+    /* tarjetas y formulario */
+    .tarjeta {
+      background: var(--blanco); border: 1px solid var(--linea); border-radius: var(--radio);
+      padding: 22px; margin-bottom: 16px; box-shadow: 0 1px 0 rgba(42,29,26,.03), 0 10px 30px -18px rgba(42,29,26,.25);
+    }
+    .tarjeta h2 { font-size: 20px; margin: 0 0 4px; display: flex; align-items: baseline; gap: 10px; }
+    .tarjeta h2 .paso { font-family: "DM Sans", sans-serif; font-size: 12px; font-weight: 700; color: var(--blanco); background: var(--verde); border-radius: 99px; padding: 2px 9px; transform: translateY(-2px); }
+    .tarjeta .ayuda { color: var(--tinta-suave); font-size: 14px; margin: 0 0 14px; }
+    label { display: block; font-size: 13px; font-weight: 700; margin: 12px 0 6px; color: var(--tinta); }
+    input, select, textarea {
+      width: 100%; font: inherit; font-size: 16px; color: var(--tinta);
+      background: var(--papel); border: 1.5px solid var(--linea); border-radius: 12px; padding: 11px 13px;
+      transition: border-color .15s, background .15s;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--verde); background: #fff; }
+    .fila { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .fila > div label { margin-top: 12px; }
+    .con-boton { display: flex; gap: 8px; }
+    .con-boton input { flex: 1; }
+
+    button, .boton {
+      font: inherit; font-weight: 700; font-size: 15px; border: 0; cursor: pointer; border-radius: 12px;
+      padding: 11px 16px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      text-decoration: none; transition: transform .08s, background .15s, opacity .15s; -webkit-tap-highlight-color: transparent;
+    }
+    button:active, .boton:active { transform: scale(.97); }
+    button:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+    .b-verde { background: var(--verde); color: #fff; }
+    .b-rojo { background: var(--rojo); color: #fff; }
+    .b-rojo:hover { background: var(--rojo-osc); }
+    .b-suave { background: var(--papel-2); color: var(--tinta); }
+    .b-suave:hover { background: var(--linea); }
+    .b-grande { width: 100%; padding: 16px; font-size: 17px; border-radius: 14px; }
+    .b-link { background: none; color: var(--tinta-suave); text-decoration: underline; padding: 6px; font-weight: 500; }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; min-height: 8px; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 6px; background: var(--papel); border: 1px solid var(--linea);
+      border-radius: 99px; padding: 6px 6px 6px 13px; font-weight: 500; animation: entra .2s ease-out;
+    }
+    .chip button { width: 26px; height: 26px; padding: 0; border-radius: 50%; background: transparent; color: var(--tinta-suave); font-size: 17px; line-height: 1; }
+    .chip button:hover { background: var(--linea); color: var(--rojo); }
+    @keyframes entra { from { opacity: 0; transform: scale(.9); } }
+    .contador { font-size: 13px; color: var(--tinta-suave); margin-top: 10px; }
+
+    details summary { cursor: pointer; font-weight: 700; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+    details summary::-webkit-details-marker { display: none; }
+    details summary::after { content: "+"; font-size: 22px; color: var(--tinta-suave); }
+    details[open] summary::after { content: "–"; }
+    .excl-fila { display: grid; grid-template-columns: 1fr auto 1fr auto; gap: 8px; align-items: center; margin-top: 12px; }
+    .excl-fila span { color: var(--tinta-suave); font-size: 14px; }
+    .excl-lista { list-style: none; padding: 0; margin: 12px 0 0; }
+    .excl-lista li { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-top: 1px dashed var(--linea); font-size: 15px; }
+
+    .error { background: #fbe3e1; color: var(--rojo-osc); border-radius: 12px; padding: 12px 14px; font-size: 14px; margin: 12px 0 0; display: none; }
+    .error.visible { display: block; }
+
+    /* resultados */
+    .resumen { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 14px; color: var(--tinta-suave); margin: -6px 0 20px; }
+    .resumen b { color: var(--tinta); }
+    .aviso { background: #fdf3dc; border: 1px solid #f0dfb2; border-radius: 14px; padding: 14px 16px; font-size: 14px; margin-bottom: 16px; }
+    .persona { display: flex; align-items: center; gap: 12px; padding: 14px 0; border-top: 1px solid var(--linea); }
+    .persona:first-child { border-top: 0; padding-top: 4px; }
+    .avatar { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; color: #fff; flex: none; font-family: "Fraunces", serif; font-size: 18px; }
+    .persona .nombre { flex: 1; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .persona .estado { display: block; font-size: 12px; font-weight: 500; color: var(--tinta-suave); }
+    .persona.enviado .estado { color: var(--verde); }
+    .persona .acciones { display: flex; gap: 6px; }
+    .persona .acciones button, .persona .acciones a { padding: 9px 11px; font-size: 14px; }
+    .wa { background: #1f8f4e; color: #fff; }
+    .wa:hover { background: #18733e; }
+    .pie-acciones { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+
+    .toast {
+      position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); opacity: 0;
+      background: var(--tinta); color: var(--blanco); padding: 11px 18px; border-radius: 99px; font-size: 14px; font-weight: 500;
+      transition: all .25s; z-index: 50; pointer-events: none;
+    }
+    .toast.visible { opacity: 1; transform: translate(-50%, 0); }
+
+    /* revelar */
+    .revelar { text-align: center; padding-top: 4vh; }
+    .revelar h1 { margin-bottom: 6px; }
+    .revelar .intro { margin-bottom: 8px; }
+    .escena { position: relative; height: 300px; display: grid; place-items: end center; margin: 18px 0 8px; }
+    .regalo { position: relative; width: 190px; height: 210px; cursor: pointer; background: none; padding: 0; border-radius: 0; }
+    .regalo:focus-visible { outline: 3px solid var(--oro); outline-offset: 8px; border-radius: 8px; }
+    .caja {
+      position: absolute; bottom: 0; left: 10px; width: 170px; height: 140px; border-radius: 6px 6px 10px 10px;
+      background: linear-gradient(90deg, transparent 72px, var(--oro) 72px, var(--oro) 98px, transparent 98px), var(--rojo);
+      box-shadow: inset 0 -14px 0 rgba(0,0,0,.08), 0 18px 30px -14px rgba(90,20,20,.55);
+    }
+    .tapa {
+      position: absolute; bottom: 132px; left: 0; width: 190px; height: 42px; border-radius: 6px;
+      background: linear-gradient(90deg, transparent 82px, #d7b25c 82px, #d7b25c 108px, transparent 108px), #c52f37;
+      box-shadow: 0 4px 0 rgba(0,0,0,.08);
+      transition: transform .7s cubic-bezier(.2,.9,.3,1.2), opacity .6s .25s;
+      transform-origin: 20% 100%;
+    }
+    .lazo { position: absolute; left: 50%; bottom: 38px; width: 0; height: 0; }
+    .lazo::before, .lazo::after {
+      content: ""; position: absolute; bottom: 0; width: 46px; height: 34px; border: 9px solid var(--oro); border-radius: 50% 50% 8px 50%;
+    }
+    .lazo::before { right: 2px; transform: rotate(-20deg); }
+    .lazo::after { left: 2px; transform: scaleX(-1) rotate(-20deg); }
+    .regalo.listo { animation: tiembla 2.4s ease-in-out infinite; }
+    @keyframes tiembla {
+      0%, 70%, 100% { transform: rotate(0); }
+      74% { transform: rotate(-4deg); } 78% { transform: rotate(4deg); } 82% { transform: rotate(-3deg); } 86% { transform: rotate(2deg); }
+    }
+    .regalo.abierto { animation: none; cursor: default; }
+    .regalo.abierto .tapa { transform: translate(-70px, -120px) rotate(-35deg); opacity: 0; }
+
+    .papel-nombre {
+      position: absolute; left: 50%; bottom: 60px; width: min(320px, 86vw); transform: translate(-50%, 40px) scale(.6); opacity: 0;
+      background: var(--blanco); border: 1px solid var(--linea); border-radius: 16px; padding: 18px 18px 20px;
+      box-shadow: 0 20px 50px -20px rgba(42,29,26,.45); z-index: 2; pointer-events: none;
+      transition: transform .8s cubic-bezier(.2,1.1,.3,1) .25s, opacity .4s .25s;
+    }
+    .escena.abierta .papel-nombre { transform: translate(-50%, -96px) scale(1); opacity: 1; }
+    .papel-nombre small { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--tinta-suave); }
+    .papel-nombre .quien { font-family: "Fraunces", serif; font-weight: 700; font-size: clamp(34px, 10vw, 46px); line-height: 1.05; color: var(--rojo); margin-top: 4px; word-break: break-word; }
+
+    .pista { color: var(--tinta-suave); font-size: 15px; margin-top: 6px; transition: opacity .3s; }
+    .detalles { opacity: 0; transform: translateY(10px); transition: all .5s .9s; margin-top: 8px; }
+    .detalles.visible { opacity: 1; transform: none; }
+    .datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; text-align: left; margin: 4px 0 16px; }
+    .dato { background: var(--blanco); border: 1px solid var(--linea); border-radius: 14px; padding: 12px 14px; }
+    .dato small { display: block; font-size: 12px; color: var(--tinta-suave); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+    .dato b { font-size: 17px; }
+    .secreto { font-family: "Fraunces", serif; font-style: italic; font-size: 19px; margin: 18px 0 4px; }
+
+    .confeti { position: fixed; inset: 0; pointer-events: none; z-index: 40; overflow: hidden; }
+    .confeti i { position: absolute; top: 38%; left: 50%; width: 9px; height: 14px; border-radius: 2px; animation: estalla 1.6s cubic-bezier(.15,.7,.4,1) forwards; }
+    @keyframes estalla {
+      to { transform: translate(var(--x), var(--y)) rotate(var(--r)); opacity: 0; }
+    }
+
+    .oculto { display: none !important; }
+    footer { text-align: center; font-size: 12px; color: var(--tinta-suave); margin-top: 32px; }
+    footer a { color: inherit; }
+
+    @media (max-width: 420px) {
+      .tarjeta { padding: 18px; }
+      .persona .acciones .txt { display: none; }
+      .excl-fila { grid-template-columns: 1fr 1fr; }
+      .excl-fila span { display: none; }
+      .excl-fila button { grid-column: span 2; }
+    }
+  </style>
+</head>
+<body>
+  <div class="nieve" aria-hidden="true"></div>
+
+  <!-- ============ ORGANIZAR ============ -->
+  <main id="vista-organizar" class="oculto">
+    <div class="marca">Amigo invisible</div>
+    <h1>¿Quién le regala <em>a quién?</em></h1>
+    <p class="intro">Apunta al grupo, haz el sorteo y manda a cada una su enlace. Nadie, ni siquiera quien organiza, ve el resultado.</p>
+
+    <section class="tarjeta">
+      <h2><span class="paso">1</span> El plan</h2>
+      <label for="grupo">Nombre del grupo</label>
+      <input id="grupo" maxlength="60" placeholder="Las de siempre" autocomplete="off" />
+      <div class="fila">
+        <div>
+          <label for="presupuesto">Presupuesto</label>
+          <input id="presupuesto" maxlength="20" placeholder="20 €" autocomplete="off" />
+        </div>
+        <div>
+          <label for="fecha">Día del intercambio</label>
+          <input id="fecha" type="date" />
+        </div>
+      </div>
+      <label for="nota">Nota para todas <span style="font-weight:400;color:var(--tinta-suave)">(opcional)</span></label>
+      <input id="nota" maxlength="140" placeholder="Cena en casa de Lucía, 21:00" autocomplete="off" />
+    </section>
+
+    <section class="tarjeta">
+      <h2><span class="paso">2</span> Quién juega</h2>
+      <p class="ayuda">Mínimo tres. Escribe un nombre y pulsa Intro.</p>
+      <div class="con-boton">
+        <input id="nuevo-nombre" maxlength="30" placeholder="Nombre" autocomplete="off" enterkeyhint="done" />
+        <button class="b-verde" id="anadir" type="button">Añadir</button>
+      </div>
+      <div class="chips" id="chips"></div>
+      <div class="contador" id="contador"></div>
+    </section>
+
+    <section class="tarjeta">
+      <details id="excl-details">
+        <summary>Parejas que no pueden tocarse <span class="paso" id="excl-num" style="display:none"></span></summary>
+        <p class="ayuda" style="margin-top:8px">Por ejemplo, hermanas o pareja. Ninguna de las dos le regalará a la otra.</p>
+        <div class="excl-fila">
+          <select id="excl-a"></select><span>y</span><select id="excl-b"></select>
+          <button class="b-suave" id="excl-anadir" type="button">Añadir</button>
+        </div>
+        <ul class="excl-lista" id="excl-lista"></ul>
+      </details>
+    </section>
+
+    <button class="b-rojo b-grande" id="sortear" type="button">🎁 Hacer el sorteo</button>
+    <div class="error" id="error"></div>
+  </main>
+
+  <!-- ============ RESULTADO DEL SORTEO ============ -->
+  <main id="vista-enlaces" class="oculto">
+    <div class="marca">Sorteo hecho</div>
+    <h1 id="titulo-grupo">Ya está</h1>
+    <div class="resumen" id="resumen"></div>
+
+    <div class="aviso">
+      <b>Manda a cada una su enlace.</b> Cada enlace solo enseña a quién le regala esa persona. No abras los de las demás o te harás spoiler 🤫
+    </div>
+
+    <section class="tarjeta" id="lista-personas"></section>
+
+    <div class="pie-acciones">
+      <button class="b-link" id="rehacer" type="button">Repetir sorteo</button>
+      <button class="b-link" id="nuevo" type="button">Empezar uno nuevo</button>
+    </div>
+  </main>
+
+  <!-- ============ REVELAR ============ -->
+  <main id="vista-revelar" class="oculto revelar">
+    <div class="marca" style="justify-content:center" id="r-grupo">Amigo invisible</div>
+    <h1>Hola, <em id="r-de"></em></h1>
+    <p class="intro" id="r-intro">Este enlace es solo para ti. Ábrelo a solas.</p>
+
+    <div class="escena" id="escena">
+      <div class="papel-nombre" aria-live="polite">
+        <small>Te toca regalar a</small>
+        <div class="quien" id="r-para"></div>
+      </div>
+      <button class="regalo listo" id="regalo" type="button" aria-label="Abrir el regalo">
+        <div class="caja"></div>
+        <div class="tapa"><div class="lazo"></div></div>
+      </button>
+    </div>
+    <p class="pista" id="pista">Toca el regalo para abrirlo</p>
+
+    <div class="detalles" id="detalles">
+      <p class="secreto">Shh. Que no se entere nadie.</p>
+      <div class="datos" id="r-datos"></div>
+      <button class="b-link" id="r-ocultar" type="button">Ocultar el nombre</button>
+    </div>
+  </main>
+
+  <!-- ============ ENLACE ROTO ============ -->
+  <main id="vista-roto" class="oculto revelar">
+    <div class="marca" style="justify-content:center">Amigo invisible</div>
+    <h1>Este enlace no funciona</h1>
+    <p class="intro">Puede que se haya cortado al copiarlo. Pide a quien organiza que te lo mande otra vez.</p>
+  </main>
+
+  <div class="toast" id="toast"></div>
+  <div class="confeti" id="confeti" aria-hidden="true"></div>
+
+  <script>
+  (() => {
+    "use strict";
+    const $ = (s) => document.querySelector(s);
+    const CLAVE = "amigo-invisible·regalitos";
+    const ALMACEN = "amigo-invisible:v1";
+    const COLORES = ["#b3262e", "#1f4d3a", "#c9a14a", "#8a4f7d", "#2f6690", "#d1603d", "#5b7f3a"];
+
+    // ---------- utilidades ----------
+    function toast(msg) {
+      const t = $("#toast");
+      t.textContent = msg;
+      t.classList.add("visible");
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => t.classList.remove("visible"), 2000);
+    }
+    function colorDe(nombre) {
+      let h = 0;
+      for (const c of nombre) h = (h * 31 + c.codePointAt(0)) >>> 0;
+      return COLORES[h % COLORES.length];
+    }
+    function inicial(nombre) { return [...nombre.trim()][0]?.toUpperCase() || "?"; }
+    function aleatorio(n) {
+      const a = new Uint32Array(1);
+      crypto.getRandomValues(a);
+      return a[0] % n;
+    }
+    function barajar(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = aleatorio(i + 1);
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+    function fechaBonita(iso) {
+      if (!iso) return "";
+      const [y, m, d] = iso.split("-").map(Number);
+      const f = new Date(y, m - 1, d);
+      return f.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" });
+    }
+
+    // ---------- codificación del enlace ----------
+    // Ofusca el contenido para que no se lea a simple vista al ver el enlace.
+    function codificar(obj) {
+      const datos = new TextEncoder().encode(JSON.stringify(obj));
+      const sal = new Uint8Array(3);
+      crypto.getRandomValues(sal);
+      const clave = new TextEncoder().encode(CLAVE);
+      const out = new Uint8Array(datos.length + sal.length);
+      out.set(sal, 0);
+      for (let i = 0; i < datos.length; i++) {
+        out[i + 3] = datos[i] ^ clave[i % clave.length] ^ sal[i % 3] ^ ((i * 7) & 0xff);
+      }
+      let bin = "";
+      out.forEach((b) => (bin += String.fromCharCode(b)));
+      return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+    function decodificar(txt) {
+      try {
+        const b64 = txt.replace(/-/g, "+").replace(/_/g, "/");
+        const bin = atob(b64 + "===".slice((b64.length + 3) % 4));
+        const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+        const sal = bytes.slice(0, 3);
+        const clave = new TextEncoder().encode(CLAVE);
+        const datos = new Uint8Array(bytes.length - 3);
+        for (let i = 0; i < datos.length; i++) {
+          datos[i] = bytes[i + 3] ^ clave[i % clave.length] ^ sal[i % 3] ^ ((i * 7) & 0xff);
+        }
+        const obj = JSON.parse(new TextDecoder().decode(datos));
+        return obj && obj.de && obj.pa ? obj : null;
+      } catch { return null; }
+    }
+
+    // ---------- sorteo ----------
+    function prohibido(a, b, excl) {
+      return excl.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
+    }
+    // Primero intenta un único círculo (A→B→C→…→A): así nunca hay dos que se regalen entre sí.
+    // Si las exclusiones no lo permiten, cae a cualquier reparto válido.
+    function sortear(nombres, excl) {
+      for (let t = 0; t < 4000; t++) {
+        const orden = barajar(nombres);
+        let ok = true;
+        const pares = {};
+        for (let i = 0; i < orden.length; i++) {
+          const de = orden[i], pa = orden[(i + 1) % orden.length];
+          if (prohibido(de, pa, excl)) { ok = false; break; }
+          pares[de] = pa;
+        }
+        if (ok) return pares;
+      }
+      for (let t = 0; t < 20000; t++) {
+        const dest = barajar(nombres);
+        let ok = true;
+        const pares = {};
+        for (let i = 0; i < nombres.length; i++) {
+          if (nombres[i] === dest[i] || prohibido(nombres[i], dest[i], excl)) { ok = false; break; }
+          pares[nombres[i]] = dest[i];
+        }
+        if (ok) return pares;
+      }
+      return null;
+    }
+
+    // ---------- estado del organizador ----------
+    const estado = { nombres: [], excl: [], enlaces: null, enviados: {} };
+    function guardar() {
+      const plan = {
+        grupo: $("#grupo").value, presupuesto: $("#presupuesto").value,
+        fecha: $("#fecha").value, nota: $("#nota").value,
+      };
+      try { localStorage.setItem(ALMACEN, JSON.stringify({ ...estado, plan })); } catch {}
+    }
+    function cargar() {
+      try {
+        const s = JSON.parse(localStorage.getItem(ALMACEN));
+        if (!s) return;
+        Object.assign(estado, { nombres: s.nombres || [], excl: s.excl || [], enlaces: s.enlaces || null, enviados: s.enviados || {} });
+        if (s.plan) {
+          $("#grupo").value = s.plan.grupo || "";
+          $("#presupuesto").value = s.plan.presupuesto || "";
+          $("#fecha").value = s.plan.fecha || "";
+          $("#nota").value = s.plan.nota || "";
+        }
+      } catch {}
+    }
+    function plan() {
+      return {
+        g: $("#grupo").value.trim(),
+        b: $("#presupuesto").value.trim(),
+        f: $("#fecha").value,
+        n: $("#nota").value.trim(),
+      };
+    }
+
+    function pintarNombres() {
+      const chips = $("#chips");
+      chips.innerHTML = "";
+      estado.nombres.forEach((n) => {
+        const c = document.createElement("span");
+        c.className = "chip";
+        c.append(n);
+        const x = document.createElement("button");
+        x.type = "button";
+        x.setAttribute("aria-label", "Quitar a " + n);
+        x.textContent = "×";
+        x.onclick = () => {
+          estado.nombres = estado.nombres.filter((m) => m !== n);
+          estado.excl = estado.excl.filter(([a, b]) => a !== n && b !== n);
+          pintarTodo();
+        };
+        c.append(x);
+        chips.append(c);
+      });
+      const k = estado.nombres.length;
+      $("#contador").textContent = k === 0 ? "" : k < 3 ? `${k} de 3 como mínimo` : `${k} personas`;
+      $("#sortear").disabled = k < 3;
+    }
+    function pintarExclusiones() {
+      for (const sel of [$("#excl-a"), $("#excl-b")]) {
+        const prev = sel.value;
+        sel.innerHTML = "";
+        estado.nombres.forEach((n) => { const o = document.createElement("option"); o.value = o.textContent = n; sel.append(o); });
+        if (estado.nombres.includes(prev)) sel.value = prev;
+      }
+      if ($("#excl-a").value === $("#excl-b").value && estado.nombres.length > 1) {
+        $("#excl-b").value = estado.nombres.find((n) => n !== $("#excl-a").value);
+      }
+      $("#excl-anadir").disabled = estado.nombres.length < 2;
+      const ul = $("#excl-lista");
+      ul.innerHTML = "";
+      estado.excl.forEach(([a, b], i) => {
+        const li = document.createElement("li");
+        li.append(`${a} ↔ ${b}`);
+        const x = document.createElement("button");
+        x.className = "b-link"; x.type = "button"; x.textContent = "Quitar";
+        x.onclick = () => { estado.excl.splice(i, 1); pintarTodo(); };
+        li.append(x);
+        ul.append(li);
+      });
+      const num = $("#excl-num");
+      num.style.display = estado.excl.length ? "" : "none";
+      num.textContent = estado.excl.length;
+    }
+    function pintarTodo() { pintarNombres(); pintarExclusiones(); ocultarError(); guardar(); }
+
+    function anadirNombre() {
+      const input = $("#nuevo-nombre");
+      const partes = input.value.split(/[,\n]/).map((s) => s.trim().replace(/\s+/g, " ")).filter(Boolean);
+      if (!partes.length) { input.focus(); return; }
+      for (const n of partes) {
+        if (estado.nombres.some((m) => m.toLowerCase() === n.toLowerCase())) { toast(`${n} ya está en la lista`); continue; }
+        if (estado.nombres.length >= 40) { toast("Máximo 40 personas"); break; }
+        estado.nombres.push(n);
+      }
+      input.value = "";
+      input.focus();
+      pintarTodo();
+    }
+
+    function mostrarError(msg) { const e = $("#error"); e.textContent = msg; e.classList.add("visible"); }
+    function ocultarError() { $("#error").classList.remove("visible"); }
+
+    function hacerSorteo() {
+      const pares = sortear(estado.nombres, estado.excl);
+      if (!pares) {
+        mostrarError("Con estas parejas prohibidas no hay forma de repartir los regalos. Quita alguna y prueba otra vez.");
+        return;
+      }
+      const p = plan();
+      const base = location.href.split("#")[0];
+      estado.enlaces = estado.nombres.map((de) => ({
+        de,
+        url: base + "#" + codificar({ v: 1, ...p, de, pa: pares[de] }),
+      }));
+      estado.enviados = {};
+      guardar();
+      verEnlaces();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function mensajePara(e) {
+      const g = $("#grupo").value.trim();
+      return `🎁 Amigo invisible${g ? " · " + g : ""}\n\nHola ${e.de}, este enlace es solo para ti. Ábrelo a solas y descubre a quién le regalas:\n${e.url}`;
+    }
+    function marcarEnviado(de) { estado.enviados[de] = true; guardar(); pintarEnlaces(); }
+
+    async function copiar(texto) {
+      try { await navigator.clipboard.writeText(texto); return true; }
+      catch {
+        const ta = document.createElement("textarea");
+        ta.value = texto; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.append(ta); ta.select();
+        const ok = document.execCommand("copy"); ta.remove(); return ok;
+      }
+    }
+
+    function pintarEnlaces() {
+      const p = plan();
+      $("#titulo-grupo").textContent = p.g || "Sorteo hecho";
+      const res = [];
+      res.push(`<span><b>${estado.enlaces.length}</b> personas</span>`);
+      if (p.b) res.push(`<span>Presupuesto <b></b></span>`);
+      if (p.f) res.push(`<span><b></b></span>`);
+      $("#resumen").innerHTML = res.join("");
+      const bs = $("#resumen").querySelectorAll("b");
+      let k = 1;
+      if (p.b) bs[k++].textContent = p.b;
+      if (p.f) bs[k++].textContent = fechaBonita(p.f);
+
+      const lista = $("#lista-personas");
+      lista.innerHTML = "";
+      estado.enlaces.forEach((e) => {
+        const enviado = !!estado.enviados[e.de];
+        const fila = document.createElement("div");
+        fila.className = "persona" + (enviado ? " enviado" : "");
+        const av = document.createElement("div");
+        av.className = "avatar"; av.style.background = colorDe(e.de); av.textContent = inicial(e.de);
+        const nom = document.createElement("div");
+        nom.className = "nombre"; nom.textContent = e.de;
+        const est = document.createElement("span");
+        est.className = "estado"; est.textContent = enviado ? "✓ Enviado" : "Pendiente";
+        nom.append(est);
+        const acc = document.createElement("div");
+        acc.className = "acciones";
+        const wa = document.createElement("a");
+        wa.className = "boton wa"; wa.target = "_blank"; wa.rel = "noopener";
+        wa.href = "https://wa.me/?text=" + encodeURIComponent(mensajePara(e));
+        wa.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.4.8 3.2.6.5-.1 1.5-.6 1.7-1.2s.2-1.1.1-1.2l-.4-.2z"/></svg><span class="txt">WhatsApp</span>`;
+        wa.onclick = () => marcarEnviado(e.de);
+        const cp = document.createElement("button");
+        cp.className = "b-suave"; cp.type = "button";
+        cp.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span class="txt">Copiar</span>`;
+        cp.setAttribute("aria-label", "Copiar el mensaje para " + e.de);
+        cp.onclick = async () => {
+          if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+            try { await navigator.share({ text: mensajePara(e) }); marcarEnviado(e.de); return; } catch (err) { if (err.name === "AbortError") return; }
+          }
+          if (await copiar(mensajePara(e))) { toast(`Mensaje de ${e.de} copiado`); marcarEnviado(e.de); }
+          else toast("No se pudo copiar");
+        };
+        acc.append(wa, cp);
+        fila.append(av, nom, acc);
+        lista.append(fila);
+      });
+    }
+
+    function verOrganizar() {
+      $("#vista-enlaces").classList.add("oculto");
+      $("#vista-organizar").classList.remove("oculto");
+      pintarTodo();
+    }
+    function verEnlaces() {
+      $("#vista-organizar").classList.add("oculto");
+      $("#vista-enlaces").classList.remove("oculto");
+      pintarEnlaces();
+    }
+
+    function iniciarOrganizador() {
+      cargar();
+      $("#anadir").onclick = anadirNombre;
+      $("#nuevo-nombre").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); anadirNombre(); } });
+      for (const id of ["#grupo", "#presupuesto", "#fecha", "#nota"]) $(id).addEventListener("input", guardar);
+      $("#excl-a").addEventListener("change", () => {
+        if ($("#excl-a").value === $("#excl-b").value) $("#excl-b").value = estado.nombres.find((n) => n !== $("#excl-a").value) || "";
+      });
+      $("#excl-anadir").onclick = () => {
+        const a = $("#excl-a").value, b = $("#excl-b").value;
+        if (!a || !b || a === b) { toast("Elige dos personas distintas"); return; }
+        if (prohibido(a, b, estado.excl)) { toast("Esa pareja ya está"); return; }
+        estado.excl.push([a, b]);
+        pintarTodo();
+      };
+      $("#sortear").onclick = hacerSorteo;
+      $("#rehacer").onclick = () => {
+        if (!confirm("¿Repetir el sorteo? Los enlaces que ya hayas mandado dejarán de valer: tendrás que mandar los nuevos a todas.")) return;
+        verOrganizar();
+      };
+      $("#nuevo").onclick = () => {
+        if (!confirm("¿Borrar este sorteo y empezar otro desde cero?")) return;
+        Object.assign(estado, { nombres: [], excl: [], enlaces: null, enviados: {} });
+        for (const id of ["#grupo", "#presupuesto", "#fecha", "#nota"]) $(id).value = "";
+        try { localStorage.removeItem(ALMACEN); } catch {}
+        verOrganizar();
+      };
+      if (estado.enlaces && estado.enlaces.length) verEnlaces(); else verOrganizar();
+    }
+
+    // ---------- revelar ----------
+    function confeti() {
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const c = $("#confeti");
+      const tonos = ["#b3262e", "#c9a14a", "#1f4d3a", "#f2c4c0", "#ffffff"];
+      for (let i = 0; i < 70; i++) {
+        const p = document.createElement("i");
+        const ang = Math.random() * Math.PI * 2;
+        const dist = 120 + Math.random() * 260;
+        p.style.background = tonos[i % tonos.length];
+        p.style.setProperty("--x", Math.cos(ang) * dist + "px");
+        p.style.setProperty("--y", Math.sin(ang) * dist - 80 + Math.random() * 300 + "px");
+        p.style.setProperty("--r", (Math.random() * 720 - 360) + "deg");
+        p.style.animationDelay = Math.random() * 0.15 + "s";
+        if (Math.random() > .5) { p.style.width = "8px"; p.style.height = "8px"; p.style.borderRadius = "50%"; }
+        c.append(p);
+      }
+      setTimeout(() => (c.innerHTML = ""), 2200);
+    }
+
+    function iniciarRevelar(d) {
+      document.title = `Amigo invisible · ${d.de}`;
+      $("#vista-revelar").classList.remove("oculto");
+      if (d.g) $("#r-grupo").textContent = d.g;
+      $("#r-de").textContent = d.de;
+      $("#r-para").textContent = d.pa;
+      const datos = [];
+      if (d.b) datos.push(["Presupuesto", d.b]);
+      if (d.f) datos.push(["Cuándo", fechaBonita(d.f)]);
+      if (d.n) datos.push(["Nota", d.n]);
+      const cont = $("#r-datos");
+      datos.forEach(([k, v]) => {
+        const div = document.createElement("div"); div.className = "dato";
+        const s = document.createElement("small"); s.textContent = k;
+        const b = document.createElement("b"); b.textContent = v;
+        div.append(s, b); cont.append(div);
+      });
+      const regalo = $("#regalo"), escena = $("#escena");
+      regalo.onclick = () => {
+        if (regalo.classList.contains("abierto")) return;
+        regalo.classList.remove("listo");
+        regalo.classList.add("abierto");
+        escena.classList.add("abierta");
+        $("#pista").style.opacity = "0";
+        $("#r-intro").textContent = "¡Ya lo tienes!";
+        $("#detalles").classList.add("visible");
+        regalo.setAttribute("aria-label", "Regalo abierto");
+        setTimeout(confeti, 350);
+      };
+      $("#r-ocultar").onclick = () => {
+        regalo.classList.remove("abierto");
+        regalo.classList.add("listo");
+        escena.classList.remove("abierta");
+        $("#pista").style.opacity = "1";
+        $("#pista").textContent = "Toca el regalo para volver a verlo";
+        $("#r-intro").textContent = "Escondido otra vez.";
+        $("#detalles").classList.remove("visible");
+      };
+    }
+
+    // ---------- nieve ----------
+    (function nieve() {
+      const n = $(".nieve");
+      for (let i = 0; i < 26; i++) {
+        const f = document.createElement("i");
+        const s = 3 + Math.random() * 5;
+        f.style.left = Math.random() * 100 + "vw";
+        f.style.width = f.style.height = s + "px";
+        f.style.opacity = (0.4 + Math.random() * 0.5).toFixed(2);
+        f.style.animationDuration = 9 + Math.random() * 12 + "s";
+        f.style.animationDelay = -Math.random() * 20 + "s";
+        f.style.setProperty("--dx", (Math.random() * 80 - 40) + "px");
+        n.append(f);
+      }
+    })();
+
+    // ---------- arranque ----------
+    function arrancar() {
+      for (const v of ["#vista-organizar", "#vista-enlaces", "#vista-revelar", "#vista-roto"]) $(v).classList.add("oculto");
+      const h = location.hash.slice(1);
+      if (h) {
+        const d = decodificar(h);
+        if (d) iniciarRevelar(d); else $("#vista-roto").classList.remove("oculto");
+      } else {
+        iniciarOrganizador();
+      }
+    }
+    window.addEventListener("hashchange", () => location.reload());
+    arrancar();
+  })();
+  </script>
+</body>
+</html>
