@@ -1,657 +1,86 @@
 <!DOCTYPE html>
 <html lang="es">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Fotografía - Pelayo Naredo</title>
-    <meta
-      name="description"
-      content="Portfolio fotográfico de Pelayo Naredo. Fotografía de paisajes, retratos y eventos con enfoque artístico y profesional."
-    />
-    <meta
-      name="keywords"
-      content="fotografía, portfolio fotográfico, paisajes, retratos, eventos, fotografía profesional"
-    />
-    <meta name="author" content="Pelayo Naredo" />
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Fotografía · Pelayo Naredo</title>
+  <meta name="description" content="Fotografía de Pelayo Naredo: retrato y moda para Deal Black, High Hope y Onne Sport Wear, y paisaje." />
+  <meta name="author" content="Pelayo Naredo" />
+  <link rel="canonical" href="https://www.pelayonaredo.es/photography/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://www.pelayonaredo.es/photography/" />
+  <meta property="og:title" content="Fotografía · Pelayo Naredo" />
+  <meta property="og:description" content="Fotografía de Pelayo Naredo: retrato y moda para Deal Black, High Hope y Onne Sport Wear, y paisaje." />
+  <meta name="theme-color" content="#eef0eb" />
+  <link rel="icon" href="../favicon.ico" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/sitio.css" />
+</head>
+<body>
+  <canvas class="lineas" data-alturas="../images/mapa/" aria-hidden="true"></canvas>
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
 
-    <!-- Open Graph / Facebook -->
-    <meta property="og:type" content="website" />
-    <meta
-      property="og:url"
-      content="https://pelayonaredo.github.io/photography/"
-    />
-    <meta property="og:title" content="Fotografía - Pelayo Naredo" />
-    <meta
-      property="og:description"
-      content="Portfolio fotográfico de Pelayo Naredo"
-    />
-    <meta property="og:image" content="../images/fotografía/lagos01.jpg" />
-
-    <!-- Favicon -->
-    <link rel="icon" type="image/x-icon" href="../favicon.ico" />
-
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
-    <!-- Font Awesome -->
-    <link
-      rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
-    />
-
-    <!-- Bootstrap CSS -->
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
-      rel="stylesheet"
-    />
-
-    <!-- AOS Animation Library -->
-    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet" />
-
-    <!-- Lightbox CSS -->
-    <link
-      rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/lightbox2/2.11.4/css/lightbox.min.css"
-    />
-
-    <!-- Base CSS -->
-    <link rel="stylesheet" href="../css/style.css" />
-    <!-- Photography specific CSS -->
-    <link rel="stylesheet" href="./css/photography.css" />
-  </head>
-  <body>
-    <!-- Navigation -->
-    <nav class="navbar" id="navbar">
-      <div class="nav-container">
-        <div class="nav-logo">
-          <a href="../">
-            <span class="logo-text">Pelayo</span>
-            <span class="logo-accent">Naredo</span>
-          </a>
-        </div>
-
-        <div class="nav-menu" id="nav-menu">
-          <a href="../" class="nav-link">Inicio</a>
-          <a href="../#about" class="nav-link">Sobre mí</a>
-          <a href="../#skills" class="nav-link">Habilidades</a>
-          <a href="../#portfolio-preview" class="nav-link">Portfolio</a>
-          <a href="../projects/" class="nav-link">Proyectos</a>
-          <a href="./" class="nav-link active">Fotografía</a>
-          <a href="../#formation" class="nav-link">Formación</a>
-          <a href="../#contact" class="nav-link">Contacto</a>
-        </div>
-
-        <button
-          class="nav-toggle"
-          id="nav-toggle"
-          aria-label="Abrir menú de navegación"
-        >
-          <span class="bar"></span>
-          <span class="bar"></span>
-          <span class="bar"></span>
-        </button>
-      </div>
+  <header class="cabecera cabecera--fija">
+    <a class="marca" href="../">Pelayo Naredo</a>
+    <button class="nav-boton" type="button" aria-expanded="false" aria-controls="nav" aria-label="Abrir el menú">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <nav class="nav" id="nav" aria-label="Principal">
+      <a href="../projects/">Proyectos</a>
+      <a href="../#trayectoria">Trayectoria</a>
+      <a href="../photography/" aria-current="page">Fotografía</a>
+      <a href="../#contacto">Contacto</a>
     </nav>
-    <!-- Page Header -->
-    <header class="page-header photography-header">
-      <!-- Elementos decorativos para animación -->
-      <div class="particle"></div>
-      <div class="particle"></div>
-      <div class="particle"></div>
-      <div class="particle"></div>
-      <div class="particle"></div>
+  </header>
 
-      <!-- Efecto de marco fotográfico -->
-      <div class="photo-frame">
-        <div class="frame-corner corner-top-left"></div>
-        <div class="frame-corner corner-top-right"></div>
-        <div class="frame-corner corner-bottom-left"></div>
-        <div class="frame-corner corner-bottom-right"></div>
+  <main id="contenido" data-forma="lente">
+    <div class="envoltura">
+      <header class="portadilla" data-hueco>
+        <p class="migas"><a href="../">Inicio</a> / Fotografía</p>
+        <h1 class="titulo-seccion">Fotografía</h1>
+        <p class="entradilla">Retrato y moda para marcas de ropa de Asturias, y paisaje cuando salgo al monte. Más de ocho años con la cámara.</p>
+      </header>
+
+      <div class="filtros" role="group" aria-label="Filtrar fotos">
+        <button type="button" data-filtro="todo" aria-pressed="true">Todas</button>
+        <button type="button" data-filtro="retrato" aria-pressed="false">Retrato</button>
+        <button type="button" data-filtro="moda" aria-pressed="false">Moda</button>
+        <button type="button" data-filtro="paisaje" aria-pressed="false">Paisaje</button>
       </div>
 
-      <div class="container">
-        <div class="page-header-content" data-aos="fade-up">
-          <nav aria-label="breadcrumb" class="breadcrumb">
-            <a href="../" class="breadcrumb-link">Inicio</a>
-            <span class="breadcrumb-separator">/</span>
-            <span class="breadcrumb-current">Fotografía</span>
-          </nav>
-          <h1 class="page-title">Mi Fotografía</h1>
-          <p class="page-subtitle">
-            Capturando momentos únicos a través del lente. Una colección de mis
-            trabajos fotográficos que van desde paisajes naturales hasta
-            publicidad para marcas y moda.
-          </p>
-        </div>
+      <div class="galeria">
+        <a href="../images/fotos/estrellas01.webp" data-tipo="paisaje" data-visor="fotos" data-pie="Vía Láctea sobre una silueta"><img src="../images/fotos/estrellas01-p.webp" loading="lazy" alt="Vía Láctea sobre una silueta." /><span>Vía Láctea sobre una silueta</span></a>
+        <a href="../images/fotos/onne1.webp" data-tipo="retrato" data-visor="fotos" data-pie="Onne Sport Wear"><img src="../images/fotos/onne1-p.webp" loading="lazy" alt="Onne Sport Wear." /><span>Onne Sport Wear</span></a>
+        <a href="../images/fotos/hh1.webp" data-tipo="moda" data-visor="fotos" data-pie="High Hope Clothing"><img src="../images/fotos/hh1-p.webp" loading="lazy" alt="High Hope Clothing." /><span>High Hope Clothing</span></a>
+        <a href="../images/fotos/db1.webp" data-tipo="retrato" data-visor="fotos" data-pie="Deal Black Wear"><img src="../images/fotos/db1-p.webp" loading="lazy" alt="Deal Black Wear." /><span>Deal Black Wear</span></a>
+        <a href="../images/fotos/lagos01.webp" data-tipo="paisaje" data-visor="fotos" data-pie="Lago en blanco y negro"><img src="../images/fotos/lagos01-p.webp" loading="lazy" alt="Lago en blanco y negro." /><span>Lago en blanco y negro</span></a>
+        <a href="../images/fotos/hh2.webp" data-tipo="moda" data-visor="fotos" data-pie="High Hope Clothing en la playa"><img src="../images/fotos/hh2-p.webp" loading="lazy" alt="High Hope Clothing en la playa." /><span>High Hope Clothing en la playa</span></a>
+        <a href="../images/fotos/onne2.webp" data-tipo="retrato" data-visor="fotos" data-pie="Onne Sport Wear en la cancha"><img src="../images/fotos/onne2-p.webp" loading="lazy" alt="Onne Sport Wear en la cancha." /><span>Onne Sport Wear en la cancha</span></a>
+        <a href="../images/fotos/db2.webp" data-tipo="retrato" data-visor="fotos" data-pie="Deal Black Wear frente a un grafiti"><img src="../images/fotos/db2-p.webp" loading="lazy" alt="Deal Black Wear frente a un grafiti." /><span>Deal Black Wear frente a un grafiti</span></a>
+        <a href="../images/fotos/flores.webp" data-tipo="paisaje" data-visor="fotos" data-pie="Flores"><img src="../images/fotos/flores-p.webp" loading="lazy" alt="Flores." /><span>Flores</span></a>
+        <a href="../images/fotos/hh3.webp" data-tipo="moda" data-visor="fotos" data-pie="High Hope Clothing"><img src="../images/fotos/hh3-p.webp" loading="lazy" alt="High Hope Clothing." /><span>High Hope Clothing</span></a>
+        <a href="../images/fotos/onne3.webp" data-tipo="retrato" data-visor="fotos" data-pie="Onne Sport Wear"><img src="../images/fotos/onne3-p.webp" loading="lazy" alt="Onne Sport Wear." /><span>Onne Sport Wear</span></a>
+        <a href="../images/fotos/db3.webp" data-tipo="retrato" data-visor="fotos" data-pie="Deal Black Wear"><img src="../images/fotos/db3-p.webp" loading="lazy" alt="Deal Black Wear." /><span>Deal Black Wear</span></a>
       </div>
-    </header>
 
-    <!-- Filter Section -->
-    <section class="filter-section">
-      <div class="container">
-        <div class="filter-controls" data-aos="fade-up" data-aos-delay="200">
-          <button
-            class="filter-btn active"
-            data-filter="all"
-            aria-pressed="true"
-          >
-            <i class="fas fa-th" aria-hidden="true"></i>
-            Todas
-          </button>
-          <button
-            class="filter-btn"
-            data-filter="landscapes"
-            aria-pressed="false"
-          >
-            <i class="fas fa-mountain" aria-hidden="true"></i>
-            Paisajes
-          </button>
-          <button
-            class="filter-btn"
-            data-filter="portraits"
-            aria-pressed="false"
-          >
-            <i class="fas fa-user" aria-hidden="true"></i>
-            Retratos
-          </button>
-          <button class="filter-btn" data-filter="fashion" aria-pressed="false">
-            <i class="fas fa-shirt" aria-hidden="true"></i>
-            Moda
-          </button>
-          <button class="filter-btn" data-filter="nature" aria-pressed="false">
-            <i class="fas fa-leaf" aria-hidden="true"></i>
-            Naturaleza
-          </button>
-        </div>
-      </div>
-    </section>
-
-    <!-- Photography Gallery -->
-    <main class="photography-main">
-      <div class="container">
-        <div class="photography-grid" id="photography-grid">
-          <!-- Lagos -->
-          <article
-            class="photo-item"
-            data-category="landscapes nature"
-            data-aos="fade-up"
-            data-aos-delay="100"
-          >
-            <div class="photo-container">
-              <img
-                src="../images/fotografía/lagos01.jpg"
-                alt="Lagos cristalinos en paisaje montañoso"
-                loading="lazy"
-              />
-              <div class="photo-overlay">
-                <div class="photo-info">
-                  <h3 class="photo-title">Lagos Cristalinos</h3>
-                  <p class="photo-category">Paisajes • Naturaleza</p>
-                </div>
-                <div class="photo-actions">
-                  <button
-                    class="photo-action-btn photo-expand-btn"
-                    data-image="../images/fotografía/lagos01.jpg"
-                    data-title="Lagos Cristalinos"
-                    data-description="Capturando la serenidad de las aguas montañosas"
-                    aria-label="Ampliar imagen"
-                  >
-                    <i class="fas fa-expand" aria-hidden="true"></i>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </article>
-
-          <!-- Estrellas -->
-          <article
-            class="photo-item"
-            data-category="landscapes nature"
-            data-aos="fade-up"
-            data-aos-delay="150"
-          >
-            <div class="photo-container">
-              <img
-                src="../images/fotografía/estrellas01.jpg"
-                alt="Cielo estrellado nocturno"
-                loading="lazy"
-              />
-              <div class="photo-overlay">
-                <div class="photo-info">
-                  <h3 class="photo-title">Cielo Estrellado</h3>
-                  <p class="photo-category">Paisajes • Nocturna</p>
-                </div>
-                <div class="photo-actions">
-                  <button
-                    class="photo-action-btn photo-expand-btn"
-                    data-image="../images/fotografía/estrellas01.jpg"
-                    data-title="Cielo Estrellado"
-                    data-description="La magia de la fotografía nocturna"
-                    aria-label="Ampliar imagen"
-                  >
-                    <i class="fas fa-expand" aria-hidden="true"></i>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </article>
-
-          <!-- Retrato DB1 -->
-          <article
-            class="photo-item"
-            data-category="portraits"
-            data-aos="fade-up"
-            data-aos-delay="200"
-          >
-            <div class="photo-container">
-              <img
-                src="../images/fotografía/db1.jpg"
-                alt="Retrato artístico para marca"
-                loading="lazy"
-              />
-              <div class="photo-overlay">
-                <div class="photo-info">
-                  <h3 class="photo-title">Deal Black Wear</h3>
-                  <p class="photo-category">Retratos • Marcas</p>
-                </div>
-                <div class="photo-actions">
-                  <button
-                    class="photo-action-btn photo-expand-btn"
-                    data-image="../images/fotografía/db1.jpg"
-                    data-title="Deal Black Wear"
-                    data-description="Retrato artístico con enfoque profesional"
-                    aria-label="Ampliar imagen"
-                  >
-                    <i class="fas fa-expand" aria-hidden="true"></i>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </article>
-
-          <!-- Retrato DB2 -->
-          <article
-            class="photo-item"
-            data-category="portraits"
-            data-aos="fade-up"
-            data-aos-delay="250"
-          >
-            <div class="photo-container">
-              <img
-                src="../images/fotografía/db2.jpg"
-                alt="Retrato profesional para marca"
-                loading="lazy"
-              />
-              <div class="photo-overlay">
-                <div class="photo-info">
-                  <h3 class="photo-title">Deal Black Wear</h3>
-                  <p class="photo-category">Retratos • Luz natural</p>
-                </div>
-                <div class="photo-actions">
-                  <button
-                    class="photo-action-btn photo-expand-btn"
-                    data-image="../images/fotografía/db2.jpg"
-                    data-title="Deal Black Wear"
-                    data-description="Retrato profesional con luz natural"
-                    aria-label="Ampliar imagen"
-                  >
-                    <i class="fas fa-expand" aria-hidden="true"></i>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </article>
-
-          <!-- Retrato DB3 -->
-          <article
-            class="photo-item"
-            data-category="portraits"
-            data-aos="fade-up"
-            data-aos-delay="300"
-          >
-            <div class="photo-container">
-              <img
-                src="../images/fotografía/db3.jpg"
-                alt="Retrato con luz natural para marca"
-                loading="lazy"
-              />
-              <div class="photo-overlay">
-                <div class="photo-info">
-                  <h3 class="photo-title">Deal Black Wear</h3>
-                  <p class="photo-category">Retratos • Exterior</p>
-                </div>
-                <div class="photo-actions">
-                  <button
-                    class="photo-action-btn photo-expand-btn"
-                    data-image="../images/fotografía/db3.jpg"
-                    data-title="Deal Black Wear"
-                    data-description="Luz natural - Aprovechando la iluminación dorada"
-                    aria-label="Ampliar imagen"
-                  >
-                    <i class="fas fa-expand" aria-hidden="true"></i>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </article>
-
-          <!-- Hotel HH1 -->
-          <article
-            class="photo-item"
-            data-category="fashion"
-            data-aos="fade-up"
-            data-aos-delay="350"
-          >
-            <div class="photo-container">
-              <img
-                src="../images/fotografía/hh1.jpg"
-                alt="Fotografía para marca de ropa"
-                loading="lazy"
-              />
-              <div class="photo-overlay">
-                <div class="photo-info">
-                  <h3 class="photo-title">High Hope Clothing</h3>
-                  <p class="photo-category">Retrato • Exterior</p>
-                </div>
-                <div class="photo-actions">
-                  <button
-                    class="photo-action-btn photo-expand-btn"
-                    data-image="../images/fotografía/hh1.jpg"
-                    data-title="High Hope Clothing"
-                    data-description="Evento corporativo - Capturando momentos profesionales"
-                    aria-label="Ampliar imagen"
-                  >
-                    <i class="fas fa-expand" aria-hidden="true"></i>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </article>
-
-          <!-- Hotel HH2 -->
-          <article
-            class="photo-item"
-            data-category="fashion"
-            data-aos="fade-up"
-            data-aos-delay="400"
-          >
-            <div class="photo-container">
-              <img
-                src="../images/fotografía/hh2.jpg"
-                alt="Marca de ropa centrada en naturaleza"
-                loading="lazy"
-              />
-              <div class="photo-overlay">
-                <div class="photo-info">
-                  <h3 class="photo-title">High Hope Clothing</h3>
-                  <p class="photo-category">Retratos • Moda</p>
-                </div>
-                <div class="photo-actions">
-                  <button
-                    class="photo-action-btn photo-expand-btn"
-                    data-image="../images/fotografía/hh2.jpg"
-                    data-title="High Hope Clothing"
-                    data-description="Gastronomía - Arte culinario en cada detalle"
-                    aria-label="Ampliar imagen"
-                  >
-                    <i class="fas fa-expand" aria-hidden="true"></i>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </article>
-
-          <!-- Hotel HH3 -->
-          <article
-            class="photo-item"
-            data-category="fashion"
-            data-aos="fade-up"
-            data-aos-delay="450"
-          >
-            <div class="photo-container">
-              <img
-                src="../images/fotografía/hh3.jpg"
-                alt="Imagen promocional para marca de ropa"
-                loading="lazy"
-              />
-              <div class="photo-overlay">
-                <div class="photo-info">
-                  <h3 class="photo-title">High Hope Clothing</h3>
-                  <p class="photo-category">Retratos • Luz natural</p>
-                </div>
-                <div class="photo-actions">
-                  <button
-                    class="photo-action-btn photo-expand-btn"
-                    data-image="../images/fotografía/hh3.jpg"
-                    data-title="High Hope Clothing"
-                    data-description="Ambiente nocturno - La elegancia de la noche"
-                    aria-label="Ampliar imagen"
-                  >
-                    <i class="fas fa-expand" aria-hidden="true"></i>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </article>
-
-          <!-- ONNE 1 -->
-          <article
-            class="photo-item"
-            data-category="portraits"
-            data-aos="fade-up"
-            data-aos-delay="500"
-          >
-            <div class="photo-container">
-              <img
-                src="../images/fotografía/onne1.jpg"
-                alt="Sesión de fotos profesional para ropa de deporte"
-                loading="lazy"
-              />
-              <div class="photo-overlay">
-                <div class="photo-info">
-                  <h3 class="photo-title">Onne Sport Wear</h3>
-                  <p class="photo-category">Retratos • Moda</p>
-                </div>
-                <div class="photo-actions">
-                  <button
-                    class="photo-action-btn photo-expand-btn"
-                    data-image="../images/fotografía/onne1.jpg"
-                    data-title="Onne Sport Wear"
-                    data-description="Sesión profesional - Estilo y personalidad"
-                    aria-label="Ampliar imagen"
-                  >
-                    <i class="fas fa-expand" aria-hidden="true"></i>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </article>
-
-          <!-- ONNE 2 -->
-          <article
-            class="photo-item"
-            data-category="portraits"
-            data-aos="fade-up"
-            data-aos-delay="550"
-          >
-            <div class="photo-container">
-              <img
-                src="../images/fotografía/onne2.jpg"
-                alt="Retrato urbano para ropa de deporte Onne Sport Wear"
-                loading="lazy"
-              />
-              <div class="photo-overlay">
-                <div class="photo-info">
-                  <h3 class="photo-title">Onne Sport Wear</h3>
-                  <p class="photo-category">Retratos • Deportes</p>
-                </div>
-                <div class="photo-actions">
-                  <button
-                    class="photo-action-btn photo-expand-btn"
-                    data-image="../images/fotografía/onne2.jpg"
-                    data-title="Onne Sport Wear"
-                    data-description="Retrato urbano - Conexión con el entorno"
-                    aria-label="Ampliar imagen"
-                  >
-                    <i class="fas fa-expand" aria-hidden="true"></i>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </article>
-
-          <!-- ONNE 3 -->
-          <article
-            class="photo-item"
-            data-category="portraits"
-            data-aos="fade-up"
-            data-aos-delay="600"
-          >
-            <div class="photo-container">
-              <img
-                src="../images/fotografía/onne3.jpg"
-                alt="Imagen para publicidad de marca"
-                loading="lazy"
-              />
-              <div class="photo-overlay">
-                <div class="photo-info">
-                  <h3 class="photo-title">Onne Sport Wear</h3>
-                  <p class="photo-category">Retratos • Marcas</p>
-                </div>
-                <div class="photo-actions">
-                  <button
-                    class="photo-action-btn photo-expand-btn"
-                    data-image="../images/fotografía/onne3.jpg"
-                    data-title="Onne Sport Wear"
-                    data-description="Expresión artística - Emociones capturadas"
-                    aria-label="Ampliar imagen"
-                  >
-                    <i class="fas fa-expand" aria-hidden="true"></i>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </article>
-        </div>
-
-        <!-- Load More Button -->
-        <div class="load-more-section" data-aos="fade-up" data-aos-delay="650">
-          <button class="btn btn-outline load-more-btn" id="load-more-photos">
-            <i class="fas fa-camera" aria-hidden="true"></i>
-            Ver más fotografías
-          </button>
-        </div>
-      </div>
-    </main>
-    <!-- Photo Modal -->
-    <div
-      class="modal fade"
-      id="photoModal"
-      tabindex="-1"
-      aria-labelledby="photoModalLabel"
-      aria-hidden="true"
-    >
-      <div class="modal-dialog modal-xl">
-        <div class="modal-content">
-          <div class="modal-header">
-            <h2 class="modal-title" id="photoModalLabel">
-              <!-- Titulo dinamico -->
-            </h2>
-            <button
-              type="button"
-              class="btn-close"
-              data-bs-dismiss="modal"
-              aria-label="Cerrar modal"
-            >
-              <i class="fas fa-times" aria-hidden="true"></i>
-            </button>
-          </div>
-          <div class="modal-body">
-            <div class="photo-modal-content">
-              <img id="modalImage" src="" alt="" class="modal-image" />
-              <p id="modalDescription" class="modal-description"></p>
-            </div>
-          </div>
-        </div>
+      <div class="ficha-equipo">
+        <div><h2>Cámara</h2><p>Nikon D7500.</p></div>
+        <div><h2>Revelado</h2><p>Lightroom y Photoshop.</p></div>
+        <div><h2>Encargos</h2><p>Sesiones de producto y retrato. <a href="../#contacto">Escríbeme</a>.</p></div>
       </div>
     </div>
+  </main>
 
-    <!-- Equipment Section -->
-    <section class="equipment-section">
-      <div class="container">
-        <div class="section-header" data-aos="fade-up">
-          <h2 class="section-title">Mi Equipo</h2>
-          <p class="section-subtitle">
-            Las herramientas que uso para capturar cada momento perfecto
-          </p>
-        </div>
+  <footer class="pie">
+    <div class="envoltura">
+      <p>© <span data-anio>2026</span> Pelayo Naredo · <a href="mailto:naredo43@gmail.com">naredo43@gmail.com</a></p>
+      <p><a href="../">Volver al inicio</a></p>
+    </div>
+  </footer>
 
-        <div class="equipment-grid" data-aos="fade-up" data-aos-delay="200">
-          <div class="equipment-item">
-            <div class="equipment-icon">
-              <i class="fas fa-camera" aria-hidden="true"></i>
-            </div>
-            <h3 class="equipment-title">Cámaras</h3>
-            <p class="equipment-description">
-              Nikon d7500 para máxima calidad y versatilidad en cada sesión.
-            </p>
-          </div>
-
-          <div class="equipment-item">
-            <div class="equipment-icon">
-              <i class="fas fa-eye" aria-hidden="true"></i>
-            </div>
-            <h3 class="equipment-title">Objetivos</h3>
-            <p class="equipment-description">
-              Gama completa de objetivos profesionales, desde gran angular hasta
-              teleobjetivos especializados.
-            </p>
-          </div>
-
-          <div class="equipment-item">
-            <div class="equipment-icon">
-              <i class="fas fa-lightbulb" aria-hidden="true"></i>
-            </div>
-            <h3 class="equipment-title">Iluminación</h3>
-            <p class="equipment-description">
-              Equipo de iluminación profesional para estudio y exteriores,
-              adaptable a cualquier situación.
-            </p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Scroll to Top Button -->
-    <button id="scroll-top" class="scroll-top-btn" aria-label="Volver arriba">
-      <i class="fas fa-chevron-up" aria-hidden="true"></i>
-    </button>
-
-    <!-- Footer -->
-    <footer class="footer">
-      <div class="container">
-        <div class="footer-content">
-          <div class="footer-logo">
-            <span class="logo-text">Pelayo</span>
-            <span class="logo-text logo-accent">Naredo</span>
-          </div>
-
-          <div class="footer-text">
-            <p>&copy; 2024 Pelayo Naredo. Todos los derechos reservados.</p>
-            <p>Desarrollador Web & Fotógrafo</p>
-          </div>
-        </div>
-      </div>
-    </footer>
-    <!-- Scripts -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/lightbox2/2.11.4/js/lightbox.min.js"></script>
-    <script src="../js/script.js"></script>
-    <script src="./js/photography.js"></script>
-  </body>
+  <script src="../js/lineas.js" defer></script>
+  <script src="../js/sitio.js" defer></script>
+</body>
 </html>

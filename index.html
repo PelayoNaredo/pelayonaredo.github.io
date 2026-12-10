@@ -1,1330 +1,338 @@
 <!DOCTYPE html>
 <html lang="es">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Pelayo Naredo - Desarrollador Web & Fotógrafo</title>
-    <meta
-      name="description"
-      content="Portfolio de Pelayo Naredo - Desarrollador Web Full Stack y Fotógrafo profesional. Especializado en tecnologías modernas y fotografía creativa."
-    />
-    <meta
-      name="keywords"
-      content="desarrollador web, fotografo, HTML, CSS, JavaScript, Angular, PHP, portfolio, asturias"
-    />
-    <meta name="author" content="Pelayo Naredo" />
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pelayo Naredo · Desarrollador de software en Gijón</title>
+  <meta name="description" content="Pelayo Naredo, desarrollador de software en Gijón. Apps nativas para Android y Windows (Kotlin, Rust) y webs. Proyectos, trayectoria, fotografía y contacto." />
+  <meta name="author" content="Pelayo Naredo" />
+  <link rel="canonical" href="https://www.pelayonaredo.es/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://www.pelayonaredo.es/" />
+  <meta property="og:title" content="Pelayo Naredo · Desarrollador de software" />
+  <meta property="og:description" content="Apps nativas para Android y Windows, y webs. Desde Gijón." />
+  <meta property="og:image" content="https://www.pelayonaredo.es/images/proyectos/glassbar-escritorio.webp" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="theme-color" content="#eef0eb" />
+  <link rel="icon" href="./favicon.ico" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/sitio.css" />
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"Person","name":"Pelayo Naredo","jobTitle":"Desarrollador de software","address":{"@type":"PostalAddress","addressLocality":"Gijón","addressRegion":"Asturias","addressCountry":"ES"},"url":"https://www.pelayonaredo.es/","sameAs":["https://github.com/PelayoNaredo","https://www.linkedin.com/in/pelayonaredo"]}
+  </script>
+</head>
+<body>
+  <canvas class="lineas" data-alturas="./images/mapa/" aria-hidden="true"></canvas>
+  <a class="saltar" href="#proyectos">Saltar al contenido</a>
 
-    <!-- Open Graph / Facebook -->
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://pelayonaredo.github.io/" />
-    <meta
-      property="og:title"
-      content="Pelayo Naredo - Desarrollador Web & Fotógrafo"
-    />
-    <meta
-      property="og:description"
-      content="Portfolio profesional de Pelayo Naredo - Desarrollador Web y Fotógrafo"
-    />
-    <meta property="og:image" content="./images/Portadaweb.jpg" />
-
-    <!-- Twitter -->
-    <meta property="twitter:card" content="summary_large_image" />
-    <meta property="twitter:url" content="https://pelayonaredo.github.io/" />
-    <meta
-      property="twitter:title"
-      content="Pelayo Naredo - Desarrollador Web & Fotógrafo"
-    />
-    <meta
-      property="twitter:description"
-      content="Portfolio profesional de Pelayo Naredo - Desarrollador Web y Fotógrafo"
-    />
-    <meta property="twitter:image" content="./images/Portadaweb.jpg" />
-
-    <!-- Favicon -->
-    <link rel="icon" type="image/x-icon" href="./favicon.ico" />
-
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
-
-    <!-- Font Awesome -->
-    <link
-      rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
-    />
-
-    <!-- AOS Animation Library -->
-    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet" />
-
-    <!-- Custom CSS -->
-    <link rel="stylesheet" href="./css/style.css" />
-  </head>
-  <body>
-    <!-- Navigation -->
-    <nav class="navbar" id="navbar">
-      <div class="nav-container">
-        <div class="nav-logo">
-          <a href="#home">
-            <span class="logo-text">Pelayo</span>
-            <span class="logo-accent">Naredo</span>
-          </a>
-        </div>
-        <div class="nav-menu" id="nav-menu">
-          <a href="#home" class="nav-link active">Inicio</a>
-          <a href="#about" class="nav-link">Sobre mí</a>
-          <a href="#skills" class="nav-link">Habilidades</a>
-          <!-- Desktop dropdown -->
-          <div class="nav-dropdown desktop-only">
-            <a href="#portfolio-preview" class="nav-link dropdown-toggle">
-              Portfolio
-              <i class="fas fa-chevron-down dropdown-icon"></i>
-            </a>
-            <div class="dropdown-menu">
-              <a href="./projects/" class="dropdown-item">
-                <i class="fas fa-code"></i>
-                <span>Proyectos</span>
-                <small>Desarrollo Web</small>
-              </a>
-              <a href="./photography/" class="dropdown-item">
-                <i class="fas fa-camera"></i>
-                <span>Fotografía</span>
-                <small>Portfolio Visual</small>
-              </a>
-            </div>
-          </div>
-
-          <!-- Mobile individual buttons -->
-          <a href="./projects/" class="nav-link mobile-only">Proyectos</a>
-          <a href="./photography/" class="nav-link mobile-only">Fotografía</a>
-          <a href="#formation" class="nav-link">Formación</a>
-          <a href="#contact" class="nav-link">Contacto</a>
-        </div>
-
-        <div class="nav-toggle" id="nav-toggle">
-          <span class="bar"></span>
-          <span class="bar"></span>
-          <span class="bar"></span>
-        </div>
-      </div>
+  <header class="cabecera cabecera--fija">
+    <a class="marca" href="./">Pelayo Naredo</a>
+    <button class="nav-boton" type="button" aria-expanded="false" aria-controls="nav" aria-label="Abrir el menú">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <nav class="nav" id="nav" aria-label="Principal">
+      <a href="#proyectos">Proyectos</a>
+      <a href="#trayectoria">Trayectoria</a>
+      <a href="./photography/">Fotografía</a>
+      <a href="#contacto">Contacto</a>
     </nav>
+  </header>
 
-    <!-- Hero Section -->
-    <section id="home" class="hero">
-      <div class="hero-background">
-        <div class="hero-overlay"></div>
-        <img
-          src="./images/fotografía/lagos01.jpg"
-          alt="Pelayo Naredo"
-          class="hero-image"
-        />
-      </div>
-
-      <div class="hero-content">
-        <div class="container">
-          <div class="hero-text" data-aos="fade-up" data-aos-delay="200">
-            <h1 class="hero-title">
-              <!-- <span class="title-line">Hola, soy</span> -->
-              <span class="title-name">Pelayo Naredo</span>
-              <span class="title-profession" id="typewriter"></span>
-            </h1>
-            <p class="hero-description" data-aos="fade-up" data-aos-delay="400">
-              Desarrollador Web Full Stack y Fotógrafo profesional. Transformo
-              ideas en experiencias digitales únicas y capturo momentos
-              extraordinarios.
-            </p>
-            <p class="hero-description" data-aos="fade-up" data-aos-delay="500">
-              No se trata de aportar código, se trata de aportar valor,
-              creatividad e ilusión.
-            </p>
-            <div class="hero-buttons" data-aos="fade-up" data-aos-delay="600">
-              <a href="#portfolio-preview" class="btn btn-primary"
-                >Ver Portfolio</a
-              >
-              <a href="#contact" class="btn btn-secondary">Contactar</a>
-              <a
-                href="./src/CV_PelayoNaredo.pdf"
-                target="_blank"
-                class="btn btn-outline"
-              >
-                <i class="fas fa-download"></i> CV
-              </a>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="hero-scroll" data-aos="fade-up" data-aos-delay="800">
-        <a href="#about" class="scroll-down">
-          <div class="scroll-arrow"></div>
+  <section class="portada" data-forma="relieve" aria-label="Presentación">
+    <div class="portada__texto" data-hueco>
+      <h1>Pelayo<br />Naredo</h1>
+      <p class="portada__oficio">Desarrollador de software · Gijón</p>
+      <p class="portada__intro">Hago aplicaciones nativas para Android y Windows, y webs. Trabajo con Kotlin, Rust, JavaScript y PHP. Cuando no programo, hago fotos.</p>
+      <div class="portada__acciones">
+        <a class="boton boton--ruta" href="#proyectos">Ver proyectos</a>
+        <a class="boton" href="./src/CV_PelayoNaredo.pdf" target="_blank" rel="noopener">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 2v8m0 0 3.2-3.2M8 10 4.8 6.8M2.5 13.5h11"/></svg>
+          CV
         </a>
+        <a class="boton boton--plano" href="#contacto">Escríbeme</a>
       </div>
-    </section>
-    <!-- About Section -->
-    <section id="about" class="about">
-      <div class="container">
-        <div class="section-header" data-aos="fade-up">
-          <h2 class="section-title">Sobre mí</h2>
-          <p class="section-subtitle">
-            Desarrollador web y fotógrafo apasionado por crear experiencias
-            únicas
-          </p>
-        </div>
-        <div class="about-content">
-          <!-- Profile Card -->
-          <div class="profile-card" data-aos="fade-right">
-            <div class="profile-image">
-              <img
-                src="./images/ProfilePic.png"
-                alt="Pelayo Naredo - Desarrollador Web y Fotógrafo"
-                class="profile-img"
-              />
-              <div class="profile-badge">
-                <i class="fas fa-star"></i>
-                <span>Full Stack & Photography</span>
-              </div>
-            </div>
+    </div>
+    <a class="portada__bajar" href="#proyectos" aria-label="Bajar a los proyectos"><svg viewBox="0 0 16 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M8 1v21m0 0-6-6m6 6 6-6"/></svg></a>
+  </section>
 
-            <div class="profile-info">
-              <h3 class="profile-name">Pelayo Naredo</h3>
-              <p class="profile-role">Desarrollador Web & Fotógrafo</p>
-
-              <div class="profile-stats">
-                <div class="stat-box">
-                  <span class="stat-number" data-count="3">0</span>
-                  <span class="stat-label">Años en Desarrollo</span>
-                </div>
-                <div class="stat-box">
-                  <span class="stat-number" data-count="12">0</span>
-                  <span class="stat-label">Proyectos</span>
-                </div>
-                <div class="stat-box">
-                  <span class="stat-number" data-count="8">0</span>
-                  <span class="stat-label">Años en Fotografía</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- About Content -->
-          <div class="about-details" data-aos="fade-left">
-            <div class="about-intro">
-              <h3>Mi Historia</h3>
-              <p class="intro-text">
-                Desde pequeño, siempre me fascinó la tecnología y la
-                creatividad. Combino más de
-                <strong>5 años de experiencia</strong> en desarrollo web con mi
-                pasión por la fotografía para crear experiencias digitales
-                únicas.
-              </p>
-            </div>
-
-            <div class="journey-timeline">
-              <div class="timeline-item">
-                <div class="timeline-marker">
-                  <i class="fas fa-graduation-cap"></i>
-                </div>
-                <div class="timeline-content">
-                  <h4>Formación Académica</h4>
-                  <p>
-                    Desarrollo de Aplicaciones Web con especialización en
-                    tecnologías frontend y backend
-                  </p>
-                </div>
-              </div>
-
-              <div class="timeline-item">
-                <div class="timeline-marker">
-                  <i class="fas fa-laptop-code"></i>
-                </div>
-                <div class="timeline-content">
-                  <h4>Desarrollo Profesional</h4>
-                  <p>
-                    Especialización en Angular, PHP, JavaScript y diseño
-                    responsive para crear aplicaciones web modernas
-                  </p>
-                </div>
-              </div>
-
-              <div class="timeline-item">
-                <div class="timeline-marker">
-                  <i class="fas fa-camera-retro"></i>
-                </div>
-                <div class="timeline-content">
-                  <h4>Pasión Fotográfica</h4>
-                  <p>
-                    Exploración del mundo visual a través de la fotografía
-                    digital, dominando Adobe Creative Suite
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="passion-areas">
-          <h3>Áreas de Especialización</h3>
-          <div class="passion-grid">
-            <div class="passion-item">
-              <div class="passion-icon">
-                <i class="fab fa-html5"></i>
-              </div>
-              <h4>Frontend Development</h4>
-              <p>
-                Interfaces modernas y responsivas con HTML5, CSS3 y JavaScript
-              </p>
-            </div>
-
-            <div class="passion-item">
-              <div class="passion-icon">
-                <i class="fas fa-server"></i>
-              </div>
-              <h4>Backend Development</h4>
-              <p>APIs robustas y bases de datos eficientes con PHP y MySQL</p>
-            </div>
-
-            <div class="passion-item">
-              <div class="passion-icon">
-                <i class="fas fa-paint-brush"></i>
-              </div>
-              <h4>Diseño Creativo</h4>
-              <p>Experiencias visuales impactantes y fotografía profesional</p>
-            </div>
-
-            <div class="passion-item">
-              <div class="passion-icon">
-                <i class="fas fa-mobile-alt"></i>
-              </div>
-              <h4>UX/UI Design</h4>
-              <p>
-                Interfaces intuitivas centradas en la experiencia del usuario
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-    <!-- Skills Section -->
-    <section id="skills" class="skills">
-      <div class="container">
-        <div class="section-header" data-aos="fade-up">
-          <h2 class="section-title">Habilidades Técnicas</h2>
-          <p class="section-subtitle">
-            Tecnologías y herramientas que domino para crear experiencias
-            digitales excepcionales
-          </p>
+  <main>
+    <!-- ================= PROYECTOS ================= -->
+    <section class="seccion" id="proyectos" data-forma="flujo">
+      <div class="envoltura">
+        <div class="seccion__cabeza">
+          <h2 class="titulo-seccion">Proyectos</h2>
+          <p class="entradilla">Los cuatro de los que más he aprendido. Todos los he hecho yo, de la idea al código.</p>
         </div>
 
-        <!-- Skills Categories -->
-        <div class="skills-categories">
-          <!-- Frontend Development -->
-          <div class="skills-category" data-aos="fade-up" data-aos-delay="200">
-            <div class="category-header">
-              <div class="category-icon">
-                <i class="fas fa-laptop-code" aria-hidden="true"></i>
-              </div>
-              <div class="category-info">
-                <h3 class="category-title">Frontend Development</h3>
-                <p class="category-description">
-                  Creación de interfaces modernas y responsivas
-                </p>
-              </div>
+        <!-- Glassbar -->
+        <article class="proyecto proyecto--ancho" id="glassbar">
+          <div class="proyecto__cabeza">
+            <h3 class="proyecto__nombre"><svg viewBox="0 0 10 9" aria-hidden="true"><path d="M5 .6 9.4 8.4H.6Z"/></svg>Glassbar</h3>
+            <ul class="proyecto__datos"><li>2026</li><li>Windows 11</li><li>Rust · Win32 · Direct2D</li></ul>
+          </div>
+          <div class="proyecto__cuerpo">
+            <div class="proyecto__media glassbar-composicion">
+              <figure class="captura">
+                <img src="./images/proyectos/glassbar-escritorio.webp" width="1600" height="812" loading="lazy" alt="Escritorio de Windows con Glassbar: barra superior, isla con la música, widgets de sistema, música, móvil, calendario, tiempo y almacenamiento." />
+              </figure>
+              <img class="isla" src="./images/proyectos/glassbar-isla.webp" width="617" height="283" loading="lazy" alt="La isla de Glassbar abierta como tarjeta con la canción que suena." />
             </div>
-
-            <div class="skills-grid">
-              <div class="skill-card" data-skill="html">
-                <div class="skill-header">
-                  <div class="skill-icon">
-                    <i class="fab fa-html5 icon-html" aria-hidden="true"></i>
-                  </div>
-                  <div class="skill-info">
-                    <h4 class="skill-name">HTML5</h4>
-                    <span class="skill-level">Experto</span>
-                  </div>
-                </div>
-                <div
-                  class="skill-progress"
-                  role="progressbar"
-                  aria-valuenow="95"
-                  aria-valuemin="0"
-                  aria-valuemax="100"
-                  aria-label="HTML5 nivel de habilidad 95%"
-                >
-                  <div class="progress-fill" data-width="95"></div>
-                  <span class="progress-text">95%</span>
-                </div>
-                <div class="skill-tags">
-                  <span class="skill-tag">Semántico</span>
-                  <span class="skill-tag">Accesible</span>
-                  <span class="skill-tag">SEO</span>
-                </div>
-              </div>
-
-              <div class="skill-card" data-skill="css">
-                <div class="skill-header">
-                  <div class="skill-icon">
-                    <i class="fab fa-css3-alt icon-css" aria-hidden="true"></i>
-                  </div>
-                  <div class="skill-info">
-                    <h4 class="skill-name">CSS3</h4>
-                    <span class="skill-level">Experto</span>
-                  </div>
-                </div>
-                <div
-                  class="skill-progress"
-                  role="progressbar"
-                  aria-valuenow="92"
-                  aria-valuemin="0"
-                  aria-valuemax="100"
-                  aria-label="CSS3 nivel de habilidad 92%"
-                >
-                  <div class="progress-fill" data-width="92"></div>
-                  <span class="progress-text">92%</span>
-                </div>
-                <div class="skill-tags">
-                  <span class="skill-tag">Flexbox</span>
-                  <span class="skill-tag">Grid</span>
-                  <span class="skill-tag">Animations</span>
-                </div>
-              </div>
-
-              <div class="skill-card" data-skill="javascript">
-                <div class="skill-header">
-                  <div class="skill-icon">
-                    <i
-                      class="fab fa-js-square icon-javascript"
-                      aria-hidden="true"
-                    ></i>
-                  </div>
-                  <div class="skill-info">
-                    <h4 class="skill-name">JavaScript</h4>
-                    <span class="skill-level">Avanzado</span>
-                  </div>
-                </div>
-                <div
-                  class="skill-progress"
-                  role="progressbar"
-                  aria-valuenow="88"
-                  aria-valuemin="0"
-                  aria-valuemax="100"
-                  aria-label="JavaScript nivel de habilidad 88%"
-                >
-                  <div class="progress-fill" data-width="88"></div>
-                  <span class="progress-text">88%</span>
-                </div>
-                <div class="skill-tags">
-                  <span class="skill-tag">ES6+</span>
-                  <span class="skill-tag">DOM</span>
-                  <span class="skill-tag">APIs</span>
-                </div>
-              </div>
-
-              <div class="skill-card" data-skill="angular">
-                <div class="skill-header">
-                  <div class="skill-icon">
-                    <i
-                      class="fab fa-angular icon-angular"
-                      aria-hidden="true"
-                    ></i>
-                  </div>
-                  <div class="skill-info">
-                    <h4 class="skill-name">Angular</h4>
-                    <span class="skill-level">Avanzado</span>
-                  </div>
-                </div>
-                <div
-                  class="skill-progress"
-                  role="progressbar"
-                  aria-valuenow="82"
-                  aria-valuemin="0"
-                  aria-valuemax="100"
-                  aria-label="Angular nivel de habilidad 82%"
-                >
-                  <div class="progress-fill" data-width="82"></div>
-                  <span class="progress-text">82%</span>
-                </div>
-                <div class="skill-tags">
-                  <span class="skill-tag">TypeScript</span>
-                  <span class="skill-tag">RxJS</span>
-                  <span class="skill-tag">Material</span>
-                </div>
-              </div>
-
-              <div class="skill-card" data-skill="tailwind">
-                <div class="skill-header">
-                  <div class="skill-icon">
-                    <i class="fab fa-css3 icon-tailwind" aria-hidden="true"></i>
-                  </div>
-                  <div class="skill-info">
-                    <h4 class="skill-name">Tailwind CSS</h4>
-                    <span class="skill-level">Intermedio</span>
-                  </div>
-                </div>
-                <div
-                  class="skill-progress"
-                  role="progressbar"
-                  aria-valuenow="75"
-                  aria-valuemin="0"
-                  aria-valuemax="100"
-                  aria-label="Tailwind CSS nivel de habilidad 75%"
-                >
-                  <div class="progress-fill" data-width="75"></div>
-                  <span class="progress-text">75%</span>
-                </div>
-                <div class="skill-tags">
-                  <span class="skill-tag">Utility-First</span>
-                  <span class="skill-tag">Responsive</span>
-                  <span class="skill-tag">JIT</span>
-                </div>
-              </div>
-
-              <div class="skill-card" data-skill="reactnative">
-                <div class="skill-header">
-                  <div class="skill-icon">
-                    <i
-                      class="fab fa-react icon-reactnative"
-                      aria-hidden="true"
-                    ></i>
-                  </div>
-                  <div class="skill-info">
-                    <h4 class="skill-name">React Native</h4>
-                    <span class="skill-level">Intermedio</span>
-                  </div>
-                </div>
-                <div
-                  class="skill-progress"
-                  role="progressbar"
-                  aria-valuenow="72"
-                  aria-valuemin="0"
-                  aria-valuemax="100"
-                  aria-label="React Native nivel de habilidad 72%"
-                >
-                  <div class="progress-fill" data-width="72"></div>
-                  <span class="progress-text">72%</span>
-                </div>
-                <div class="skill-tags">
-                  <span class="skill-tag">Expo</span>
-                  <span class="skill-tag">Mobile</span>
-                  <span class="skill-tag">Hooks</span>
-                </div>
+            <div class="proyecto__texto">
+              <p>Una barra de menú al estilo de macOS para Windows 11, nativa y en un único .exe pequeño. Tiene una isla dinámica con la música que suena, centro de control, paneles de wifi, bluetooth y tiempo, calendario, buscador propio y widgets de escritorio pintados en la GPU.</p>
+            </div>
+            <div class="proyecto__texto">
+              <p class="lo-dificil"><strong>Lo difícil:</strong> que se porte como parte del sistema. Reserva su hueco en pantalla como AppBar y lo recupera tras suspender, bloquear, cambiar de monitor o de escala, o reiniciar el Explorador. Sin Electron ni WebView: todo con Win32 y Direct2D.</p>
+              <div class="proyecto__enlaces">
+                <a class="enlace-flecha" href="https://github.com/PelayoNaredo/glassbar" target="_blank" rel="noopener">Código en GitHub <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 8h10m0 0L9 4m4 4-4 4"/></svg></a>
+                <a class="enlace-flecha" href="https://glassbar.pages.dev" target="_blank" rel="noopener">Web y descarga <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 8h10m0 0L9 4m4 4-4 4"/></svg></a>
               </div>
             </div>
           </div>
+        </article>
 
-          <!-- Backend Development -->
-          <div class="skills-category" data-aos="fade-up" data-aos-delay="300">
-            <div class="category-header">
-              <div class="category-icon">
-                <i class="fas fa-server" aria-hidden="true"></i>
-              </div>
-              <div class="category-info">
-                <h3 class="category-title">Backend Development</h3>
-                <p class="category-description">
-                  Desarrollo de APIs robustas y bases de datos
-                </p>
+        <!-- PocketCode -->
+        <article class="proyecto" id="pocketcode">
+          <div class="proyecto__cabeza">
+            <h3 class="proyecto__nombre"><svg viewBox="0 0 10 9" aria-hidden="true"><path d="M5 .6 9.4 8.4H.6Z"/></svg>PocketCode</h3>
+            <ul class="proyecto__datos"><li>2025–2026</li><li>Android</li><li>Kotlin · Jetpack Compose</li></ul>
+          </div>
+          <div class="proyecto__cuerpo">
+            <div class="proyecto__texto">
+              <p>Un entorno de programación completo para el móvil: editor con LSP, terminal con SSH y SFTP, Git, base de datos PostgreSQL embebida, probador de APIs y un asistente de IA que funciona con tus propias claves.</p>
+              <p class="lo-dificil"><strong>Lo difícil:</strong> ejecutar código sin conexión dentro de una app Android. Python, Ruby y PHP van compilados a WebAssembly, y Node.js y un compilador de C viajan dentro del APK. Y tenerlo todo en una app que no se arrastra en un móvil normal.</p>
+              <ul class="etiquetas"><li>Kotlin</li><li>Compose</li><li>Hilt</li><li>WebAssembly</li><li>JGit</li><li>LSP</li></ul>
+              <div class="proyecto__enlaces">
+                <a class="enlace-flecha" href="https://www.pocketcodeapp.com/es" target="_blank" rel="noopener">pocketcodeapp.com <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 8h10m0 0L9 4m4 4-4 4"/></svg></a>
               </div>
             </div>
+            <div class="proyecto__media capturas-movil">
+              <img src="./images/proyectos/pocketcode-editor.webp" width="640" height="1425" loading="lazy" alt="Editor de PocketCode con un index.html abierto y resaltado de sintaxis." />
+              <img src="./images/proyectos/pocketcode-chat.webp" width="640" height="1425" loading="lazy" alt="Chat del asistente de IA de PocketCode." />
+              <img src="./images/proyectos/pocketcode-terminal.webp" width="640" height="1425" loading="lazy" alt="Terminal local de PocketCode." />
+            </div>
+          </div>
+        </article>
 
-            <div class="skills-grid">
-              <div class="skill-card" data-skill="php">
-                <div class="skill-header">
-                  <div class="skill-icon">
-                    <i class="fab fa-php icon-php" aria-hidden="true"></i>
-                  </div>
-                  <div class="skill-info">
-                    <h4 class="skill-name">PHP</h4>
-                    <span class="skill-level">Avanzado</span>
-                  </div>
-                </div>
-                <div
-                  class="skill-progress"
-                  role="progressbar"
-                  aria-valuenow="78"
-                  aria-valuemin="0"
-                  aria-valuemax="100"
-                  aria-label="PHP nivel de habilidad 78%"
-                >
-                  <div class="progress-fill" data-width="78"></div>
-                  <span class="progress-text">78%</span>
-                </div>
-                <div class="skill-tags">
-                  <span class="skill-tag">POO</span>
-                  <span class="skill-tag">MVC</span>
-                  <span class="skill-tag">APIs</span>
-                </div>
-              </div>
-              <div class="skill-card" data-skill="sql">
-                <div class="skill-header">
-                  <div class="skill-icon">
-                    <i
-                      class="fas fa-database icon-mysql"
-                      aria-hidden="true"
-                    ></i>
-                  </div>
-                  <div class="skill-info">
-                    <h4 class="skill-name">MySQL</h4>
-                    <span class="skill-level">Avanzado</span>
-                  </div>
-                </div>
-                <div
-                  class="skill-progress"
-                  role="progressbar"
-                  aria-valuenow="80"
-                  aria-valuemin="0"
-                  aria-valuemax="100"
-                  aria-label="MySQL nivel de habilidad 80%"
-                >
-                  <div class="progress-fill" data-width="80"></div>
-                  <span class="progress-text">80%</span>
-                </div>
-                <div class="skill-tags">
-                  <span class="skill-tag">Queries</span>
-                  <span class="skill-tag">Optimization</span>
-                  <span class="skill-tag">Stored Procedures</span>
-                </div>
-              </div>
-
-              <div class="skill-card" data-skill="express">
-                <div class="skill-header">
-                  <div class="skill-icon">
-                    <i
-                      class="fab fa-node-js icon-express"
-                      aria-hidden="true"
-                    ></i>
-                  </div>
-                  <div class="skill-info">
-                    <h4 class="skill-name">Express.js</h4>
-                    <span class="skill-level">Intermedio</span>
-                  </div>
-                </div>
-                <div
-                  class="skill-progress"
-                  role="progressbar"
-                  aria-valuenow="70"
-                  aria-valuemin="0"
-                  aria-valuemax="100"
-                  aria-label="Express.js nivel de habilidad 70%"
-                >
-                  <div class="progress-fill" data-width="70"></div>
-                  <span class="progress-text">70%</span>
-                </div>
-                <div class="skill-tags">
-                  <span class="skill-tag">REST</span>
-                  <span class="skill-tag">Middleware</span>
-                  <span class="skill-tag">JWT</span>
-                </div>
-              </div>
-
-              <div class="skill-card" data-skill="symfony">
-                <div class="skill-header">
-                  <div class="skill-icon">
-                    <i
-                      class="fab fa-symfony icon-symfony"
-                      aria-hidden="true"
-                    ></i>
-                  </div>
-                  <div class="skill-info">
-                    <h4 class="skill-name">Symfony</h4>
-                    <span class="skill-level">Intermedio</span>
-                  </div>
-                </div>
-                <div
-                  class="skill-progress"
-                  role="progressbar"
-                  aria-valuenow="65"
-                  aria-valuemin="0"
-                  aria-valuemax="100"
-                  aria-label="Symfony nivel de habilidad 65%"
-                >
-                  <div class="progress-fill" data-width="65"></div>
-                  <span class="progress-text">65%</span>
-                </div>
-                <div class="skill-tags">
-                  <span class="skill-tag">Doctrine</span>
-                  <span class="skill-tag">Twig</span>
-                  <span class="skill-tag">Forms</span>
-                </div>
-              </div>
-
-              <div class="skill-card" data-skill="postgresql">
-                <div class="skill-header">
-                  <div class="skill-icon">
-                    <i
-                      class="fas fa-database icon-postgresql"
-                      aria-hidden="true"
-                    ></i>
-                  </div>
-                  <div class="skill-info">
-                    <h4 class="skill-name">PostgreSQL</h4>
-                    <span class="skill-level">Intermedio</span>
-                  </div>
-                </div>
-                <div
-                  class="skill-progress"
-                  role="progressbar"
-                  aria-valuenow="68"
-                  aria-valuemin="0"
-                  aria-valuemax="100"
-                  aria-label="PostgreSQL nivel de habilidad 68%"
-                >
-                  <div class="progress-fill" data-width="68"></div>
-                  <span class="progress-text">68%</span>
-                </div>
-                <div class="skill-tags">
-                  <span class="skill-tag">JSON</span>
-                  <span class="skill-tag">Índices</span>
-                  <span class="skill-tag">Functions</span>
-                </div>
-              </div>
-
-              <div class="skill-card" data-skill="mongodb">
-                <div class="skill-header">
-                  <div class="skill-icon">
-                    <i class="fas fa-leaf icon-mongodb" aria-hidden="true"></i>
-                  </div>
-                  <div class="skill-info">
-                    <h4 class="skill-name">MongoDB</h4>
-                    <span class="skill-level">Básico</span>
-                  </div>
-                </div>
-                <div
-                  class="skill-progress"
-                  role="progressbar"
-                  aria-valuenow="55"
-                  aria-valuemin="0"
-                  aria-valuemax="100"
-                  aria-label="MongoDB nivel de habilidad 55%"
-                >
-                  <div class="progress-fill" data-width="55"></div>
-                  <span class="progress-text">55%</span>
-                </div>
-                <div class="skill-tags">
-                  <span class="skill-tag">NoSQL</span>
-                  <span class="skill-tag">Aggregation</span>
-                  <span class="skill-tag">Atlas</span>
-                </div>
+        <!-- Luces -->
+        <article class="proyecto proyecto--ancho" id="luces">
+          <div class="proyecto__cabeza">
+            <h3 class="proyecto__nombre"><svg viewBox="0 0 10 9" aria-hidden="true"><path d="M5 .6 9.4 8.4H.6Z"/></svg>Luces y sombras</h3>
+            <ul class="proyecto__datos"><li>2026</li><li>Extensión de navegador</li><li>JavaScript · WebGL</li></ul>
+          </div>
+          <div class="proyecto__cuerpo">
+            <div class="proyecto__media">
+              <figure class="comparar">
+                <img src="./images/proyectos/luces-antes.webp" width="1280" height="720" loading="lazy" alt="PokéSurvivor con sus gráficos originales, en el bosque." />
+                <div class="despues"><img src="./images/proyectos/luces-despues.webp" width="1280" height="720" loading="lazy" alt="La misma escena con la extensión: sombras reales, luz de los ataques y agua con reflejos." /></div>
+                <div class="comparar__linea"></div>
+                <div class="comparar__asa" aria-hidden="true"><svg viewBox="0 0 22 22" fill="none" stroke="#1b211e" stroke-width="1.6"><path d="M8 6 3 11l5 5M14 6l5 5-5 5"/></svg></div>
+                <span class="comparar__rotulo comparar__rotulo--a">Original</span>
+                <span class="comparar__rotulo comparar__rotulo--b">Con la extensión</span>
+                <input type="range" min="0" max="100" value="50" aria-label="Comparar el juego original con la extensión" />
+              </figure>
+            </div>
+            <div class="proyecto__texto">
+              <p>Un mod gráfico gratuito para PokéSurvivor, un juego de navegador. Añade luz en tiempo real con shaders WebGL: sombras, luz que rebota, reflejos en el agua, niebla, clima y un ambiente distinto en cada zona. Funciona en Chrome, Edge, Brave y Opera.</p>
+            </div>
+            <div class="proyecto__texto">
+              <p class="lo-dificil"><strong>Lo difícil:</strong> pintar luz y sombra encima de un juego que no es mío, desde una extensión, sin cambiar cómo se juega. Arrastra la línea para ver la diferencia.</p>
+              <div class="proyecto__enlaces">
+                <a class="enlace-flecha" href="https://github.com/PelayoNaredo/pokesurvivor-luces" target="_blank" rel="noopener">Código y descarga <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 8h10m0 0L9 4m4 4-4 4"/></svg></a>
               </div>
             </div>
           </div>
+        </article>
 
-          <!-- Design & Tools -->
-          <div class="skills-category" data-aos="fade-up" data-aos-delay="400">
-            <div class="category-header">
-              <div class="category-icon">
-                <i class="fas fa-paint-brush" aria-hidden="true"></i>
-              </div>
-              <div class="category-info">
-                <h3 class="category-title">Diseño & Herramientas</h3>
-                <p class="category-description">
-                  Creación visual y edición profesional
-                </p>
+        <!-- NanamiTV + AGP -->
+        <div class="pareja">
+          <article class="proyecto" id="nanamitv">
+            <div class="proyecto__cabeza">
+              <h3 class="proyecto__nombre"><svg viewBox="0 0 10 9" aria-hidden="true"><path d="M5 .6 9.4 8.4H.6Z"/></svg>NanamiTV</h3>
+              <ul class="proyecto__datos"><li>2026</li><li>Android TV</li></ul>
+            </div>
+            <div class="proyecto__texto">
+              <p>Una app de vídeo para Android TV que reescribí de React Native a Kotlin nativo con Compose for TV y Media3. Se maneja entera con el mando: portada, fichas, temporadas, búsqueda y «seguir viendo».</p>
+              <p class="lo-dificil"><strong>Lo difícil:</strong> el foco con el mando a distancia y la reproducción en streaming. En React Native los resolvía con parches y un WebView; en nativo van con el sistema de foco de Compose y ExoPlayer. El backend, también mío, hace el trabajo pesado.</p>
+              <ul class="etiquetas"><li>Kotlin</li><li>Compose for TV</li><li>Media3</li><li>Node.js</li></ul>
+            </div>
+          </article>
+
+          <article class="proyecto" id="agp">
+            <div class="proyecto__cabeza">
+              <h3 class="proyecto__nombre"><svg viewBox="0 0 10 9" aria-hidden="true"><path d="M5 .6 9.4 8.4H.6Z"/></svg>AGP</h3>
+              <ul class="proyecto__datos"><li>2025</li><li>Android, iOS y web</li></ul>
+            </div>
+            <div class="proyecto__texto">
+              <p>Gestión para pequeñas empresas en una sola app: punto de venta, inventario y proveedores, empleados y cuentas. Una base de código para tres plataformas.</p>
+              <ul class="etiquetas"><li>React Native</li><li>Expo</li><li>Node.js</li><li>Express</li><li>PostgreSQL</li></ul>
+              <div class="proyecto__enlaces">
+                <a class="enlace-flecha" href="./projects/agp/">Ver el proyecto con vídeos <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 8h10m0 0L9 4m4 4-4 4"/></svg></a>
               </div>
             </div>
-
-            <div class="skills-grid">
-              <div class="skill-card" data-skill="photoshop">
-                <div class="skill-header">
-                  <div class="skill-icon">
-                    <i
-                      class="fas fa-paint-brush icon-photoshop"
-                      aria-hidden="true"
-                    ></i>
-                  </div>
-                  <div class="skill-info">
-                    <h4 class="skill-name">Photoshop</h4>
-                    <span class="skill-level">Experto</span>
-                  </div>
-                </div>
-                <div
-                  class="skill-progress"
-                  role="progressbar"
-                  aria-valuenow="90"
-                  aria-valuemin="0"
-                  aria-valuemax="100"
-                  aria-label="Photoshop nivel de habilidad 90%"
-                >
-                  <div class="progress-fill" data-width="90"></div>
-                  <span class="progress-text">90%</span>
-                </div>
-                <div class="skill-tags">
-                  <span class="skill-tag">Retoque</span>
-                  <span class="skill-tag">Composición</span>
-                  <span class="skill-tag">UI Design</span>
-                </div>
-              </div>
-
-              <div class="skill-card" data-skill="lightroom">
-                <div class="skill-header">
-                  <div class="skill-icon">
-                    <i
-                      class="fas fa-adjust icon-lightroom"
-                      aria-hidden="true"
-                    ></i>
-                  </div>
-                  <div class="skill-info">
-                    <h4 class="skill-name">Lightroom</h4>
-                    <span class="skill-level">Experto</span>
-                  </div>
-                </div>
-                <div
-                  class="skill-progress"
-                  role="progressbar"
-                  aria-valuenow="87"
-                  aria-valuemin="0"
-                  aria-valuemax="100"
-                  aria-label="Lightroom nivel de habilidad 87%"
-                >
-                  <div class="progress-fill" data-width="87"></div>
-                  <span class="progress-text">87%</span>
-                </div>
-                <div class="skill-tags">
-                  <span class="skill-tag">Color Grading</span>
-                  <span class="skill-tag">RAW</span>
-                  <span class="skill-tag">Batch Processing</span>
-                </div>
-              </div>
-
-              <div class="skill-card" data-skill="wordpress">
-                <div class="skill-header">
-                  <div class="skill-icon">
-                    <i
-                      class="fab fa-wordpress icon-wordpress"
-                      aria-hidden="true"
-                    ></i>
-                  </div>
-                  <div class="skill-info">
-                    <h4 class="skill-name">WordPress</h4>
-                    <span class="skill-level">Avanzado</span>
-                  </div>
-                </div>
-                <div
-                  class="skill-progress"
-                  role="progressbar"
-                  aria-valuenow="75"
-                  aria-valuemin="0"
-                  aria-valuemax="100"
-                  aria-label="WordPress nivel de habilidad 75%"
-                >
-                  <div class="progress-fill" data-width="75"></div>
-                  <span class="progress-text">75%</span>
-                </div>
-                <div class="skill-tags">
-                  <span class="skill-tag">Custom Themes</span>
-                  <span class="skill-tag">Plugins</span>
-                  <span class="skill-tag">Optimization</span>
-                </div>
-              </div>
+            <div class="proyecto__media">
+              <img src="./images/proyectos/agp-mockup.webp" loading="lazy" alt="AGP en móvil, tableta y ordenador." />
             </div>
-          </div>
+          </article>
         </div>
 
-        <!-- Skills Call to Action -->
-        <div class="skills-cta" data-aos="fade-up" data-aos-delay="500">
-          <div class="cta-content">
-            <h3 class="cta-title">¿Tienes un proyecto en mente?</h3>
-            <p class="cta-description white-text">
-              Combinemos estas habilidades para crear algo extraordinario juntos
-            </p>
-            <a href="#contact" class="btn btn-primary cta-button">
-              <i class="fas fa-paper-plane" aria-hidden="true"></i>
-              Hablemos de tu proyecto
-            </a>
-          </div>
-        </div>
-      </div>
-    </section>
-    <!-- Portfolio Preview Section -->
-    <section id="portfolio-preview" class="work-section">
-      <div class="container">
-        <div class="section-header" data-aos="fade-up">
-          <h2 class="section-title">Mi Trabajo</h2>
-          <p class="section-subtitle">
-            Creando experiencias digitales y capturando momentos únicos
-          </p>
-        </div>
-
-        <!-- Work Categories Grid -->
-        <div class="work-grid" data-aos="fade-up" data-aos-delay="200">
-          <!-- Development Card -->
-          <div class="work-card development-card">
-            <div class="work-card-header">
-              <div class="work-icon">
-                <i class="fas fa-code"></i>
-              </div>
-              <div class="work-meta">
-                <h3>Desarrollo Web</h3>
-                <span class="work-type">Full Stack</span>
-              </div>
-            </div>
-
-            <div class="work-description">
-              <p>
-                Desarrollo aplicaciones web modernas y escalables utilizando las
-                últimas tecnologías. Desde el frontend hasta el backend, creo
-                soluciones completas.
-              </p>
-            </div>
-
-            <div class="work-highlights">
-              <div class="highlight-item">
-                <span class="highlight-number">+12</span>
-                <span class="highlight-label">Proyectos</span>
-              </div>
-              <div class="highlight-item">
-                <span class="highlight-number">+10</span>
-                <span class="highlight-label">Tecnologías</span>
-              </div>
-              <div class="highlight-item">
-                <span class="highlight-number">100%</span>
-                <span class="highlight-label">Éxito</span>
-              </div>
-            </div>
-
-            <div class="work-tech-stack">
-              <span class="tech-chip">Angular</span>
-              <span class="tech-chip">JavaScript</span>
-              <span class="tech-chip">PHP</span>
-              <span class="tech-chip">MySQL</span>
-              <span class="tech-chip">React Native</span>
-            </div>
-            <div class="work-preview">
-              <div class="photo-gallery-preview">
-                <img
-                  src="./images/galerias/proy-turist1.png"
-                  alt="Proyecto Turístico"
-                  class="gallery-main"
-                />
-                <div class="gallery-grid">
-                  <img
-                    src="./images/galerias/proy-et1.png"
-                    alt="Sistema ET"
-                    class="gallery-thumb"
-                  />
-                  <img
-                    src="./images/galerias/proy-shifts1.png"
-                    alt="Shifts Manager"
-                    class="gallery-thumb"
-                  />
-                  <img
-                    src="./images/galerias/proy-turist2.png"
-                    alt="Turismo Cantabria"
-                    class="gallery-thumb"
-                  />
-                  <img
-                    src="./images/galerias/proy-playas.png"
-                    alt="Playas de Cantabria"
-                    class="gallery-thumb"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div class="work-actions">
-              <a href="./projects/" class="btn-work primary">
-                <i class="fas fa-external-link-alt"></i>
-                Ver Proyectos
-              </a>
-              <a href="#contact" class="btn-work secondary">
-                <i class="fas fa-comment"></i>
-                Contactar
-              </a>
-            </div>
-          </div>
-
-          <!-- Photography Card -->
-          <div class="work-card photography-card">
-            <div class="work-card-header">
-              <div class="work-icon">
-                <i class="fas fa-camera"></i>
-              </div>
-              <div class="work-meta">
-                <h3>Fotografía</h3>
-                <span class="work-type">Artística</span>
-              </div>
-            </div>
-
-            <div class="work-description">
-              <p>
-                Capturo la esencia de momentos únicos a través de mi lente.
-                Especializado en paisajes, retratos, fotografia de moda, beauty
-                y fotografía nocturna con enfoque artístico.
-              </p>
-            </div>
-
-            <div class="work-highlights">
-              <div class="highlight-item">
-                <span class="highlight-number">50+</span>
-                <span class="highlight-label">Sesiones</span>
-              </div>
-              <div class="highlight-item">
-                <span class="highlight-number">4</span>
-                <span class="highlight-label">Especialidades</span>
-              </div>
-              <div class="highlight-item">
-                <span class="highlight-number">8+</span>
-                <span class="highlight-label">Años</span>
-              </div>
-            </div>
-
-            <div class="work-categories">
-              <span class="category-chip">Paisajes</span>
-              <span class="category-chip">Retratos</span>
-              <span class="category-chip">Nocturna</span>
-              <span class="category-chip">Naturaleza</span>
-            </div>
-
-            <div class="work-preview">
-              <div class="photo-gallery-preview">
-                <img
-                  src="./images/fotografía/estrellas01.jpg"
-                  alt="Fotografía nocturna"
-                  class="gallery-main"
-                />
-                <div class="gallery-grid">
-                  <img
-                    src="./images/fotografía/lagos01.jpg"
-                    alt="Paisaje de lagos"
-                    class="gallery-thumb"
-                  />
-                  <img
-                    src="./images/fotografía/hh1.jpg"
-                    alt="Retrato artístico"
-                    class="gallery-thumb"
-                  />
-                  <img
-                    src="./images/fotografía/db1.jpg"
-                    alt="Paisaje natural"
-                    class="gallery-thumb"
-                  />
-                  <img
-                    src="./images/fotografía/onne1.jpg"
-                    alt="Fotografía artística"
-                    class="gallery-thumb"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div class="work-actions">
-              <a href="./photography/" class="btn-work primary">
-                <i class="fas fa-images"></i>
-                Ver Galería
-              </a>
-              <a href="#contact" class="btn-work secondary">
-                <i class="fas fa-envelope"></i>
-                Consultar
-              </a>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-    <!-- Formation Section -->
-    <section id="formation" class="experience">
-      <div class="container">
-        <div class="section-header" data-aos="fade-up">
-          <h2 class="section-title">Formación</h2>
-          <p class="section-subtitle">Mi trayectoria académica y profesional</p>
-        </div>
-
-        <div class="timeline" data-aos="fade-up" data-aos-delay="200">
-          <div class="timeline-item">
-            <div class="timeline-icon">
-              <i class="fas fa-graduation-cap"></i>
-            </div>
-            <div class="timeline-content">
-              <div class="timeline-date">2024</div>
-              <h3 class="">F.P. Desarrollo de Aplicaciones Web</h3>
-              <h4>CIFP de Avilés / ILERNA</h4>
-              <p>
-                Cursando actualmente el F.P. Desarrollo de Aplicaciones Web
-                mediante pruebas libres en CIFP de Avilés (5 asignaturas
-                restantes).
-              </p>
-            </div>
-          </div>
-
-          <div class="timeline-item">
-            <div class="timeline-icon">
-              <i class="fas fa-certificate"></i>
-            </div>
-            <div class="timeline-content">
-              <div class="timeline-date">2023</div>
-              <h3 class="">Certificados de Profesionalidad</h3>
-              <h4>E.T. Gijón Acompaña</h4>
-              <p>
-                Obtenidos certificados: Confección y publicación de páginas web
-                (IFCD0110 - 560 h) y Desarrollo de aplicaciones con tecnologías
-                web (IFCD0210 - 590 h) en E.T. Gijón Acompaña.
-              </p>
-            </div>
-          </div>
-
-          <div class="timeline-item">
-            <div class="timeline-icon">
-              <i class="fas fa-laptop-code"></i>
-            </div>
-            <div class="timeline-content">
-              <div class="timeline-date">2023</div>
-              <h3 class="">Cursos Especializados</h3>
-              <h4>LUCE Gijón / Bilib</h4>
-              <p>
-                Realización de los siguientes cursos: Curso avanzado IOT - LUCE
-                Gijón (200h), Administración avanzada de WordPress - Bilib (200
-                h) y Creación y administración de una tienda online con
-                PrestaShop - Bilib (80h).
-              </p>
-            </div>
-          </div>
-
-          <div class="timeline-item">
-            <div class="timeline-icon">
-              <i class="fas fa-university"></i>
-            </div>
-            <div class="timeline-content">
-              <div class="timeline-date">2021</div>
-              <h3 class="">Grado en Turismo</h3>
-              <h4>La Laboral (UniOvi)</h4>
-              <p>Carrera universitaria finalizada en La Laboral (UniOvi).</p>
-            </div>
-          </div>
-
-          <div class="timeline-item">
-            <div class="timeline-icon">
-              <i class="fas fa-school"></i>
-            </div>
-            <div class="timeline-content">
-              <div class="timeline-date">2014</div>
-              <h3 class="">Bachillerato</h3>
-              <h4>I.E.S. de Llanes</h4>
-              <p>Estudios finalizados en el I.E.S. de Llanes, Asturias.</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-    <!-- Contact Section -->
-    <section id="contact" class="contact">
-      <div class="container">
-        <div class="section-header" data-aos="fade-up">
-          <h2 class="section-title">Contacto</h2>
-          <p class="section-subtitle">
-            ¿Tienes un proyecto en mente? ¡Hablemos y hagámoslo realidad!
-          </p>
-        </div>
-
-        <div class="contact-content">
-          <div class="contact-info" data-aos="fade-right">
-            <div class="contact-intro">
-              <h3>¡Conectemos!</h3>
-              <p>
-                Estoy siempre abierto a nuevas oportunidades y proyectos
-                interesantes. Ya sea desarrollo web, fotografía o colaboraciones
-                creativas, me encantaría escuchar tu idea.
-              </p>
-            </div>
-
-            <div class="contact-items">
-              <div class="contact-item">
-                <div class="contact-icon">
-                  <i class="fas fa-envelope"></i>
-                </div>
-                <div class="contact-details">
-                  <h4>Email</h4>
-                  <p>naredo43@gmail.com</p>
-                  <a href="mailto:naredo43@gmail.com" class="contact-link">
-                    Enviar email
-                  </a>
-                </div>
-              </div>
-
-              <div class="contact-item">
-                <div class="contact-icon">
-                  <i class="fas fa-phone"></i>
-                </div>
-                <div class="contact-details">
-                  <h4>Teléfono</h4>
-                  <p>626 734 983</p>
-                  <a href="tel:+34626734983" class="contact-link">
-                    Llamar ahora
-                  </a>
-                </div>
-              </div>
-
-              <div class="contact-item">
-                <div class="contact-icon">
-                  <i class="fas fa-map-marker-alt"></i>
-                </div>
-                <div class="contact-details">
-                  <h4>Ubicación</h4>
-                  <p>Gijón, Asturias</p>
-                  <span class="availability"
-                    >Disponible para trabajo remoto</span
-                  >
-                </div>
-              </div>
-
-              <div class="contact-item">
-                <div class="contact-icon">
-                  <i class="fas fa-clock"></i>
-                </div>
-                <div class="contact-details">
-                  <h4>Disponibilidad</h4>
-                  <p>Lun - Vie: 9:00 - 18:00</p>
-                  <span class="availability">Respuesta en 24h</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="contact-form-container" data-aos="fade-left">
-            <div class="contact-form-header">
-              <h3>Envíame un mensaje</h3>
-              <p>Cuéntame sobre tu proyecto y te responderé lo antes posible</p>
-            </div>
-
-            <form
-              id="contact-form"
-              class="contact-form"
-              action="https://formspree.io/f/xjkbrpjy"
-              method="POST"
-            >
-              <div class="form-row">
-                <div class="form-group">
-                  <label for="name">Nombre *</label>
-                  <input
-                    type="text"
-                    id="name"
-                    name="name"
-                    placeholder="Tu nombre completo"
-                    required
-                  />
-                </div>
-
-                <div class="form-group">
-                  <label for="email">Email *</label>
-                  <input
-                    type="email"
-                    id="email"
-                    name="email"
-                    placeholder="tu@email.com"
-                    required
-                  />
-                </div>
-              </div>
-
-              <div class="form-group">
-                <label for="subject">Asunto *</label>
-                <select id="subject" name="subject" required>
-                  <option value="">Selecciona el tipo de proyecto</option>
-                  <option value="desarrollo-web">Desarrollo Web</option>
-                  <option value="fotografia">Fotografía</option>
-                  <option value="colaboracion">Colaboración</option>
-                  <option value="trabajo">Oportunidad de Trabajo</option>
-                  <option value="consulta">Consulta General</option>
-                </select>
-              </div>
-
-              <div class="form-group">
-                <label for="budget">Presupuesto (opcional)</label>
-                <select id="budget" name="budget">
-                  <option value="">Selecciona un rango</option>
-                  <option value="<1000">Menos de 1.000€</option>
-                  <option value="1000-3000">1.000€ - 3.000€</option>
-                  <option value="3000-5000">3.000€ - 5.000€</option>
-                  <option value="5000+">Más de 5.000€</option>
-                  <option value="por-determinar">Por determinar</option>
-                </select>
-              </div>
-
-              <div class="form-group">
-                <label for="message">Mensaje *</label>
-                <textarea
-                  id="message"
-                  name="message"
-                  placeholder="Cuéntame sobre tu proyecto, objetivos, plazos y cualquier detalle relevante..."
-                  rows="6"
-                  required
-                ></textarea>
-              </div>
-
-              <div class="form-footer">
-                <p class="privacy-note">
-                  Al enviar este formulario, aceptas que me ponga en contacto
-                  contigo para discutir tu proyecto.
-                </p>
-
-                <button type="submit" class="btn btn-primary btn-contact">
-                  <span>Enviar Mensaje</span>
-                  <i class="fas fa-paper-plane"></i>
-                </button>
-              </div>
-
-              <div id="form-status" class="form-status"></div>
-            </form>
-          </div>
-        </div>
-
-        <div class="contact-info">
-          <div class="social-section">
-            <h3 class="title-line">Sígueme en redes!</h3>
-            <div class="social-links-bg">
-              <div class="social-links">
-                <a
-                  href="https://www.linkedin.com/in/pelayonaredo"
-                  target="_blank"
-                  class="social-link linkedin"
-                  rel="noopener"
-                >
-                  <img src="./images/logoLinkedin.png" alt="LinkedIn" />
-                  <span>LinkedIn</span>
-                </a>
-                <a
-                  href="https://github.com/PelayoNaredo"
-                  target="_blank"
-                  class="social-link github"
-                  rel="noopener"
-                >
-                  <img src="./images/logoGithub.png" alt="GitHub" />
-                  <span>GitHub</span>
-                </a>
-                <a
-                  href="https://www.instagram.com/north_arder/"
-                  target="_blank"
-                  class="social-link instagram"
-                  rel="noopener"
-                >
-                  <img src="./images/logoIg.png" alt="Instagram" />
-                  <span>Instagram</span>
-                </a>
-              </div>
-            </div>
-          </div>
+        <!-- Anteriores -->
+        <div class="anteriores">
+          <h3>Antes de esto, webs</h3>
+          <table class="tabla">
+            <thead><tr><th>Proyecto</th><th>Qué es</th></tr></thead>
+            <tbody>
+              <tr><td>ET Gijón Acompaña</td><td>Web de la escuela taller: noticias, eventos, proyectos y galería. HTML, PHP y JavaScript.</td></tr>
+              <tr><td>Gijón Playas</td><td>Módulo para la web del Ayuntamiento de Gijón con el estado de las playas: banderas por zona, avisos y recomendaciones.</td></tr>
+              <tr><td>Puntos de interés turístico</td><td>App web de turismo con mapas y datos abiertos. HTML, CSS y JavaScript.</td></tr>
+              <tr><td>WorkShifts</td><td>Gestión de empleados y turnos. PHP, MySQL y Bootstrap.</td></tr>
+            </tbody>
+          </table>
+          <p style="margin-top:22px"><a class="enlace-flecha" href="./projects/">Ver todos con capturas <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 8h10m0 0L9 4m4 4-4 4"/></svg></a></p>
         </div>
       </div>
     </section>
 
-    <!-- Footer -->
-    <footer class="footer">
-      <div class="container">
-        <div class="footer-content">
-          <div class="footer-logo">
-            <span class="logo-text">Pelayo</span>
-            <span class="logo-text logo-accent">Naredo</span>
-          </div>
+    <!-- ================= TRAYECTORIA ================= -->
+    <section class="seccion" id="trayectoria" data-forma="escalera">
+      <div class="envoltura">
+        <div class="seccion__cabeza">
+          <h2 class="titulo-seccion">Trayectoria</h2>
+          <p class="entradilla">Estudié Turismo. Los certificados de la escuela taller me metieron en la programación y desde entonces no he parado de subir.</p>
+        </div>
 
-          <div class="footer-text">
-            <p>&copy; 2024 Pelayo Naredo. Todos los derechos reservados.</p>
-            <p>Desarrollador Web & Fotógrafo</p>
-          </div>
+        <div class="perfil" aria-hidden="true">
+          <svg viewBox="0 0 1200 230" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="rellenoPerfil" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#d8d4c4" />
+                <stop offset="1" stop-color="#b9c7a6" />
+              </linearGradient>
+            </defs>
+            <line class="cota" x1="0" y1="60" x2="1200" y2="60" />
+            <line class="cota" x1="0" y1="120" x2="1200" y2="120" />
+            <line class="cota" x1="0" y1="180" x2="1200" y2="180" />
+            <path class="terreno" d="M0 230 L0 196 C40 192 60 186 80 188 C160 194 200 178 260 182 C330 186 380 170 440 174 C500 178 540 164 600 160 C640 157 660 168 700 150 C740 132 760 128 800 120 C830 114 860 98 900 92 C940 86 960 96 1000 74 C1040 52 1080 46 1120 34 C1150 26 1180 22 1200 20 L1200 230 Z" />
+            <path class="ruta" d="M80 188 C160 194 200 178 260 182 C330 186 380 170 440 174 C500 178 540 164 600 160 C640 157 660 168 700 150 C740 132 760 128 800 120 C830 114 860 98 900 92 C940 86 960 96 1000 74 C1040 52 1080 46 1120 34" />
+            <line class="suelo" x1="0" y1="229.5" x2="1200" y2="229.5" />
+            <circle class="hito" cx="80" cy="188" r="6" />
+            <circle class="hito" cx="600" cy="160" r="6" />
+            <circle class="hito" cx="800" cy="120" r="6" />
+            <circle class="hito" cx="900" cy="92" r="6" />
+            <circle class="hito hito--rojo" cx="1120" cy="34" r="7" />
+          </svg>
+        </div>
+        <ol class="hitos">
+          <li><span class="cuando">2014</span><h3>Bachillerato</h3><p>IES de Llanes.</p></li>
+          <li><span class="cuando">2021</span><h3>Grado en Turismo</h3><p>La Laboral, Universidad de Oviedo.</p></li>
+          <li><span class="cuando">2023</span><h3>Certificados de profesionalidad</h3><p>Páginas web (IFCD0110, 560 h) y aplicaciones con tecnologías web (IFCD0210, 590 h) en ET Gijón Acompaña. Cursos de IoT, WordPress y PrestaShop.</p></li>
+          <li><span class="cuando">2024</span><h3>FP Desarrollo de Aplicaciones Web</h3><p>CIFP de Avilés e ILERNA, por pruebas libres.</p></li>
+          <li class="ahora"><span class="cuando">2025–2026</span><h3>Proyectos propios</h3><p>PocketCode, NanamiTV, Glassbar y el mod de luces: Android, Windows y WebGL.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ================= HERRAMIENTAS ================= -->
+    <section class="seccion" id="herramientas" data-forma="escalera">
+      <div class="envoltura">
+        <div class="seccion__cabeza">
+          <h2 class="titulo-seccion">Con qué trabajo</h2>
+          <p class="entradilla">Lo que he usado en proyectos que se pueden ver arriba, no una lista de cosas que he tocado una vez.</p>
+        </div>
+        <dl class="herramientas">
+          <div><dt>Android</dt><dd>Kotlin, Jetpack Compose, Compose for TV, Media3 y ExoPlayer, Hilt</dd></div>
+          <div><dt>Escritorio</dt><dd>Rust, Win32, Direct2D y DirectWrite</dd></div>
+          <div><dt>Web</dt><dd>JavaScript, TypeScript, Angular, HTML y CSS, WebGL, Tailwind</dd></div>
+          <div><dt>Móvil multiplataforma</dt><dd>React Native y Expo</dd></div>
+          <div><dt>Servidor y datos</dt><dd>Node.js y Express, PHP y Symfony, PostgreSQL, MySQL, MongoDB</dd></div>
+          <div><dt>Además</dt><dd>Git, WordPress, Photoshop y Lightroom</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <!-- ================= FOTOGRAFÍA ================= -->
+    <section class="seccion" id="fotografia" data-forma="lente">
+      <div class="envoltura">
+        <div class="seccion__cabeza">
+          <h2 class="titulo-seccion">Fotografía</h2>
+          <p class="entradilla">Llevo más de ocho años haciendo fotos: retrato y moda para marcas de ropa, y paisaje cuando salgo al monte.</p>
+        </div>
+        <div class="fotos-portada">
+          <a class="f1" href="./photography/"><img src="./images/fotos/estrellas01.webp" loading="lazy" alt="Silueta bajo la Vía Láctea con el horizonte rosado." /></a>
+          <a class="f2" href="./photography/"><img src="./images/fotos/onne2-p.webp" loading="lazy" alt="Retrato en una canasta de baloncesto para Onne Sport Wear." /></a>
+          <a class="f3" href="./photography/"><img src="./images/fotos/hh2-p.webp" loading="lazy" alt="Modelo de espaldas en la playa con camiseta de High Hope." /></a>
+          <a class="f4" href="./photography/"><img src="./images/fotos/db2-p.webp" loading="lazy" alt="Retrato frente a un grafiti para Deal Black." /></a>
+          <a class="f5" href="./photography/"><img src="./images/fotos/lagos01.webp" loading="lazy" alt="Lago en blanco y negro con una figura de espaldas." /></a>
+        </div>
+        <div class="fotos-pie">
+          <p>Sesiones para Deal Black, High Hope y Onne Sport Wear. Nikon D7500, revelado en Lightroom.</p>
+          <a class="enlace-flecha" href="./photography/">Ver la galería <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 8h10m0 0L9 4m4 4-4 4"/></svg></a>
         </div>
       </div>
-    </footer>
+    </section>
 
-    <!-- Scripts -->
-    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
-    <script src="./js/script.js"></script>
-  </body>
+    <!-- ================= CONTACTO ================= -->
+    <section class="seccion" id="contacto" data-forma="calma">
+      <div class="envoltura">
+        <div class="seccion__cabeza">
+          <h2 class="titulo-seccion">Contacto</h2>
+          <p class="entradilla">Busco equipo donde hacer software que se use. Si tienes una oferta o un proyecto, escríbeme y te contesto.</p>
+        </div>
+        <div class="contacto">
+          <div>
+            <a class="contacto__correo" href="mailto:naredo43@gmail.com">naredo43@gmail.com</a>
+            <ul class="contacto__lista">
+              <li><span>Teléfono</span><a class="cifras" href="tel:+34626734983">626 734 983</a></li>
+              <li><span>LinkedIn</span><a href="https://www.linkedin.com/in/pelayonaredo" target="_blank" rel="noopener">in/pelayonaredo</a></li>
+              <li><span>GitHub</span><a href="https://github.com/PelayoNaredo" target="_blank" rel="noopener">PelayoNaredo</a></li>
+              <li><span>Instagram</span><a href="https://www.instagram.com/north_arder/" target="_blank" rel="noopener">@north_arder</a></li>
+              <li><span>Dónde</span><b style="font-weight:600">Gijón, Asturias · también en remoto</b></li>
+            </ul>
+          </div>
+
+          <form class="formulario" id="formulario" action="https://formspree.io/f/xjkbrpjy" method="POST">
+            <div class="campo">
+              <label for="nombre">Nombre</label>
+              <input id="nombre" name="name" autocomplete="name" required />
+            </div>
+            <div class="campo">
+              <label for="correo">Correo</label>
+              <input id="correo" name="email" type="email" autocomplete="email" required />
+            </div>
+            <div class="campo campo--entero">
+              <label for="asunto">Sobre qué</label>
+              <select id="asunto" name="subject" required>
+                <option value="">Elige uno</option>
+                <option>Oferta de trabajo</option>
+                <option>Proyecto de desarrollo</option>
+                <option>Fotografía</option>
+                <option>Otra cosa</option>
+              </select>
+            </div>
+            <div class="campo campo--entero">
+              <label for="mensaje">Mensaje</label>
+              <textarea id="mensaje" name="message" required></textarea>
+            </div>
+            <div class="formulario__pie">
+              <p>Uso tu correo solo para contestarte.</p>
+              <button class="boton boton--ruta" type="submit">Enviar mensaje</button>
+            </div>
+            <p class="estado" role="status" aria-live="polite"></p>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pie">
+    <div class="envoltura">
+      <p>© <span data-anio>2026</span> Pelayo Naredo</p>
+      <p>Las líneas de la portada son el relieve real de los Picos de Europa: Terrain Tiles (AWS Open Data), datos SRTM y GMTED2010 del U.S. Geological Survey.</p>
+    </div>
+  </footer>
+
+  <script src="./js/lineas.js" defer></script>
+  <script src="./js/sitio.js" defer></script>
+</body>
 </html>
