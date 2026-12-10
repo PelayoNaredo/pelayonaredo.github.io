@@ -245,10 +245,12 @@ body > :not(.lineas) { position: relative; z-index: 1; }
 /* ---------- trayectoria: perfil de la ruta ---------- */
 .perfil { position: relative; margin-top: 8px; }
 .perfil svg { width: 100%; height: auto; overflow: visible; }
-.perfil .terreno { fill: url(#rellenoPerfil); }
+.perfil .terreno { fill: none; }
 .perfil .ruta { fill: none; stroke: var(--ruta); stroke-width: 2.2; stroke-dasharray: 7 5; }
+@media (prefers-reduced-motion: no-preference) { .perfil .ruta { animation: marcha 1.4s linear infinite; } }
+@keyframes marcha { to { stroke-dashoffset: -24; } }
 .perfil .suelo { stroke: var(--tinta); stroke-width: 1; }
-.perfil .cota { stroke: var(--filete); stroke-width: 1; stroke-dasharray: 2 4; }
+.perfil .cota { display: none; }
 .perfil .anio { font-size: 12px; fill: var(--tinta-2); font-variant-numeric: tabular-nums; }
 .perfil .hito { fill: var(--blanco); stroke: var(--tinta); stroke-width: 1.6; }
 .perfil .hito--rojo { fill: var(--ruta); stroke: var(--ruta); }

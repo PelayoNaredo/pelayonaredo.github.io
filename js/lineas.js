@@ -1,11 +1,9 @@
 /*
- * Un campo de líneas detrás de toda la página. Cada sección le da una forma
+ * Un campo de líneas detrás de toda la página. Cada sección y cada proyecto le dan una forma
  * (data-forma) y un encuadre; al bajar, las formas se funden y la cámara gira y se desplaza.
- *   relieve     perfiles del relieve real de los Picos de Europa (Terrain Tiles, AWS Open Data; SRTM/GMTED2010, USGS)
- *   flujo       ondas largas que corren
- *   escalera    una subida por tramos
- *   lente       anillos concéntricos
- *   calma       casi plano, una ola
+ * Las líneas se apartan alrededor de los bloques de contenido visibles, como agua alrededor de piedras.
+ * Formas: relieve (Picos de Europa reales: Terrain Tiles, AWS Open Data; SRTM/GMTED2010, USGS),
+ * flujo, escalera, lente, calma, barra (Glassbar), codigo (PocketCode), luz (mod de luces), pantalla.
  * El mapa de alturas va en un PNG: metros = R * 256 + G.
  */
 (() => {
@@ -14,8 +12,8 @@
   const lienzo = document.querySelector(".lineas");
   if (!lienzo) return;
   const secciones = [...document.querySelectorAll("[data-forma]")];
-  const hueco = document.querySelector("[data-hueco]");
   const raiz = lienzo.dataset.alturas;
+  const elementos = [...document.querySelectorAll(".portada__texto, .portadilla > *, .seccion__cabeza > *, .proyecto__cabeza, .proyecto__texto, .proyecto__media, .anteriores, .hitos, .herramientas, .fotos-portada, .fotos-pie, .contacto > *, .filtros, .galeria, .ficha-equipo, .lista-recientes, .modulo > *, .pie .envoltura > *, .portada__bajar")];
 
   const reducir = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const movil = matchMedia("(max-width: 760px)").matches;
@@ -26,46 +24,125 @@
   const EXAG = 2.4;
   const N_PERFILES = movil ? 62 : 112;
   const N_MUESTRAS = movil ? 200 : 380;
-  const FORMAS = ["relieve", "flujo", "escalera", "lente", "calma"];
+  const FORMAS = ["relieve", "flujo", "escalera", "lente", "calma", "barra", "codigo", "luz", "pantalla"];
+  const MAX_BLOQUES = 24;
 
   // ---------- shaders ----------
   const ALTURA = `
   uniform sampler2D uAlt;
   uniform float uT, uSubir, uRespira;
-  uniform float uF[5];
+  uniform float uF[9];
   uniform vec3 uCursor;
   uniform vec2 uMedio;
+  float azar(float n){ return fract(sin(n * 127.1) * 43758.5453); }
+  float caja(vec2 q, vec2 c, vec2 m, float s){ vec2 d = abs(q - c) - m; return 1.0 - smoothstep(0.0, s, max(d.x, d.y)); }
   float alturaKm(vec2 uv){
     vec2 p = (uv - 0.5) * uMedio * 2.0;
+    float h = 0.0;
     // relieve, levantándose en cascada al cargar
-    float r = clamp(uSubir * 1.8 - (1.0 - uv.y) * 0.8, 0.0, 1.0);
-    r = r * r * (3.0 - 2.0 * r);
-    float plano = 0.12 * sin(uv.x * 21.0 + uT * 0.9 + uv.y * 7.0) * sin(uv.y * 9.0 - uT * 0.5);
-    float relieve = mix(plano, texture(uAlt, uv).r, r);
+    if (uF[0] > 0.001) {
+      float r = clamp(uSubir * 1.8 - (1.0 - uv.y) * 0.8, 0.0, 1.0);
+      r = r * r * (3.0 - 2.0 * r);
+      float plano = 0.12 * sin(uv.x * 21.0 + uT * 0.9 + uv.y * 7.0) * sin(uv.y * 9.0 - uT * 0.5);
+      h += mix(plano, texture(uAlt, uv).r, r) * uF[0];
+    }
     // flujo: ondas largas que se cruzan
-    float flujo = 0.6 + 0.62 * sin(uv.x * 5.5 + uT * 0.35 + 1.6 * sin(uv.y * 4.0 + uT * 0.22))
-                + 0.18 * sin(uv.y * 13.0 - uT * 0.5 + uv.x * 3.0);
+    if (uF[1] > 0.001) h += uF[1] * (0.6 + 0.62 * sin(uv.x * 5.5 + uT * 0.35 + 1.6 * sin(uv.y * 4.0 + uT * 0.22))
+                + 0.18 * sin(uv.y * 13.0 - uT * 0.5 + uv.x * 3.0));
     // escalera: cinco tramos que suben hacia el este
-    float e = uv.x * 5.0;
-    float tramo = floor(e) + smoothstep(0.62, 0.98, fract(e));
-    float escalera = 0.15 + tramo * 0.38 + 0.05 * sin(uv.y * 18.0 + uT * 0.6);
+    if (uF[2] > 0.001) {
+      float e = uv.x * 5.0;
+      h += uF[2] * (0.15 + (floor(e) + smoothstep(0.62, 0.98, fract(e))) * 0.38 + 0.05 * sin(uv.y * 18.0 + uT * 0.6));
+    }
     // lente: anillos que salen del centro
-    float d = length(p * vec2(1.0, 1.45));
-    float lente = 0.9 * exp(-d * d / 60.0) + 0.22 * sin(d * 1.05 - uT * 1.1) * exp(-d * 0.045);
+    if (uF[3] > 0.001) {
+      float d = length(p * vec2(1.0, 1.45));
+      h += uF[3] * (0.9 * exp(-d * d / 60.0) + 0.22 * sin(d * 1.05 - uT * 1.1) * exp(-d * 0.045));
+    }
     // calma
-    float calma = 0.2 + 0.1 * sin(uv.x * 7.0 - uT * 0.6) * exp(-pow((uv.y - 0.55) * 4.0, 2.0));
-    float h = relieve * uF[0] + flujo * uF[1] + escalera * uF[2] + lente * uF[3] + calma * uF[4];
+    if (uF[4] > 0.001) h += uF[4] * (0.2 + 0.1 * sin(uv.x * 7.0 - uT * 0.6) * exp(-pow((uv.y - 0.55) * 4.0, 2.0)));
+    // barra (Glassbar): una barra arriba, la isla que respira en el centro y widgets debajo
+    if (uF[5] > 0.001) {
+      float barra = caja(uv, vec2(0.5, 0.24), vec2(0.4, 0.018), 0.012);
+      float isla = caja(uv, vec2(0.5, 0.24), vec2(0.05 + 0.025 * sin(uT * 0.9), 0.035), 0.02);
+      float w = 0.0;
+      for (int i = 0; i < 4; i++) w = max(w, caja(uv, vec2(0.2 + 0.2 * float(i), 0.6), vec2(0.075, 0.13 + 0.02 * sin(uT * 0.7 + float(i))), 0.015));
+      h += uF[5] * (0.12 + 0.35 * barra + 0.5 * isla + 0.32 * w);
+    }
+    // código (PocketCode): renglones con sangría que se van escribiendo
+    if (uF[6] > 0.001) {
+      float filas = 13.0;
+      float y = (uv.y - 0.12) / 0.76 * filas;
+      float fila = floor(y);
+      float dentro = step(0.0, y) * step(y, filas) * smoothstep(0.12, 0.22, fract(y)) * (1.0 - smoothstep(0.78, 0.88, fract(y)));
+      float sangria = 0.14 + floor(azar(fila) * 3.0) * 0.06;
+      float largo = (0.12 + azar(fila + 7.3) * 0.5) * clamp(mod(uT * 0.9, filas + 5.0) - fila, 0.0, 1.0);
+      float trazo = smoothstep(sangria - 0.01, sangria, uv.x) * (1.0 - smoothstep(sangria + largo, sangria + largo + 0.01, uv.x));
+      h += uF[6] * (0.1 + 0.42 * trazo * dentro);
+    }
+    // luz (Luces y sombras): tres focos que se mueven
+    if (uF[7] > 0.001) {
+      float l = 0.0;
+      for (int i = 0; i < 3; i++) {
+        float k = float(i);
+        vec2 c = vec2(0.5 + 0.28 * sin(uT * 0.31 + k * 2.1), 0.5 + 0.26 * cos(uT * 0.23 + k * 1.7));
+        vec2 q = (uv - c) * uMedio * 2.0 / 7.0;
+        l += exp(-dot(q, q));
+      }
+      h += uF[7] * (0.1 + 0.75 * l);
+    }
+    // pantalla (NanamiTV y AGP): un marco con la imagen corriendo dentro
+    if (uF[8] > 0.001) {
+      vec2 q = abs(uv - vec2(0.5, 0.46));
+      float m = max(q.x / 0.3, q.y / 0.26);
+      float marco = 1.0 - smoothstep(0.0, 0.05, abs(m - 1.0));
+      float dentro = 1.0 - smoothstep(0.95, 1.0, m);
+      h += uF[8] * (0.12 + 0.6 * marco + dentro * 0.07 * sin(uv.y * 70.0 - uT * 2.0));
+    }
     h += uRespira * 0.03 * sin(uv.x * 46.0 - uT * 1.3 + uv.y * 23.0) * sin(uT * 0.4 + uv.y * 5.0);
     float dc = distance(p, uCursor.xy);
     h += uCursor.z * 0.3 * exp(-dc * dc / 10.0) * sin(dc * 2.6 - uT * 3.2);
     return h;
   }`;
+  // Bloques de contenido en coordenadas de pantalla (NDC): las líneas se apartan a su alrededor
+  const BLOQUES = `
+  uniform vec4 uB[${MAX_BLOQUES}];
+  uniform highp int uNB;
+  uniform vec2 uMargen;
+  vec4 apartar(vec4 c, out float apriete){
+    apriete = 0.0;
+    if (c.w <= 0.0) return c;
+    vec2 n = c.xy / c.w;
+    for (int i = 0; i < ${MAX_BLOQUES}; i++) {
+      if (i >= uNB) break;
+      vec4 b = uB[i];
+      float wx = smoothstep(b.x - uMargen.x, b.x, n.x) * (1.0 - smoothstep(b.z, b.z + uMargen.x, n.x));
+      if (wx <= 0.0) continue;
+      float cy = 0.5 * (b.y + b.w), hy = 0.5 * (b.w - b.y);
+      float d = n.y - cy, ad = abs(d), lim = hy + uMargen.y;
+      if (ad >= lim) continue;
+      float r = uMargen.y / lim;
+      float nd = (d >= 0.0 ? 1.0 : -1.0) * (hy + ad * r);
+      n.y = mix(n.y, cy + nd, wx);
+      apriete = max(apriete, wx * (1.0 - r));
+    }
+    return vec4(n * c.w, c.zw);
+  }`;
   const BORDE = `
+  uniform vec4 uB[${MAX_BLOQUES}];
+  uniform highp int uNB;
+  uniform vec2 uTam;
   float borde(vec2 uv){ vec2 b = min(uv, 1.0 - uv) * uMedio * 2.0; return smoothstep(0.0, 6.5, min(b.x, b.y)); }
-  float huecoF(){
-    vec2 q = gl_FragCoord.xy;
-    vec2 dd = max(uHueco.xy - q, q - uHueco.zw);
-    return mix(1.0, 0.1 + 0.9 * smoothstep(-40.0, 260.0, max(dd.x, dd.y)), uHuecoA);
+  // nada se dibuja encima del contenido
+  float libre(){
+    vec2 n = gl_FragCoord.xy / uTam * 2.0 - 1.0;
+    float f = 1.0;
+    for (int i = 0; i < ${MAX_BLOQUES}; i++) {
+      if (i >= uNB) break;
+      vec2 dd = max(uB[i].xy - n, n - uB[i].zw) * uTam * 0.5;
+      f *= smoothstep(-2.0, 14.0, max(dd.x, dd.y));
+    }
+    return f;
   }`;
 
   const VS = (desfase) => `#version 300 es
@@ -73,20 +150,20 @@
   in vec2 aUV;
   uniform mat4 uVP;
   ${ALTURA}
-  out float vAlt; out vec2 vUV; out vec3 vPos;
+  ${BLOQUES}
+  out float vAlt; out vec2 vUV; out vec3 vPos; out float vApriete;
   void main(){
     float h = alturaKm(aUV);
     vec3 p = vec3((aUV.x - 0.5) * uMedio.x * 2.0, h * ${EXAG.toFixed(2)} + ${desfase}, (aUV.y - 0.5) * uMedio.y * 2.0);
     vAlt = h; vUV = aUV; vPos = p;
-    gl_Position = uVP * vec4(p, 1.0);
+    gl_Position = apartar(uVP * vec4(p, 1.0), vApriete);
   }`;
   const FS_MALLA = `#version 300 es
   precision highp float;
-  in float vAlt; in vec2 vUV; in vec3 vPos;
+  in float vAlt; in vec2 vUV; in vec3 vPos; in float vApriete;
   uniform vec3 uPapel, uTinta, uCam;
-  uniform float uCurvas, uNiebla, uTono, uHuecoA;
+  uniform float uCurvas, uNiebla, uTono;
   uniform vec2 uMedio;
-  uniform vec4 uHueco;
   out vec4 color;
   ${BORDE}
   void main(){
@@ -98,17 +175,16 @@
       float dd = abs(fract(kd - 0.5) - 0.5) / max(fwidth(kd), 1e-4);
       float l = max((1.0 - smoothstep(0.3, 1.0, d)) * 0.55, (1.0 - smoothstep(0.6, 1.5, dd)) * 0.9);
       float niebla = smoothstep(uNiebla * 0.4, uNiebla, distance(vPos, uCam));
-      c = mix(c, uTinta, l * uCurvas * uTono * borde(vUV) * huecoF() * (1.0 - niebla));
+      c = mix(c, uTinta, l * uCurvas * uTono * borde(vUV) * libre() * (1.0 - vApriete * 0.6) * (1.0 - niebla));
     }
     color = vec4(c, 1.0);
   }`;
   const FS_PERFIL = `#version 300 es
   precision highp float;
-  in float vAlt; in vec2 vUV; in vec3 vPos;
+  in float vAlt; in vec2 vUV; in vec3 vPos; in float vApriete;
   uniform vec3 uTinta, uRojo, uCam;
-  uniform float uPerfiles, uRoja, uPaso, uNiebla, uTono, uHuecoA, uRojaA;
+  uniform float uPerfiles, uRoja, uPaso, uNiebla, uTono, uRojaA;
   uniform vec2 uMedio;
-  uniform vec4 uHueco;
   out vec4 color;
   ${BORDE}
   void main(){
@@ -117,7 +193,9 @@
     // fuera de la portada se dibuja una de cada tres líneas: menos trama detrás del texto
     float n = floor(vUV.y / uPaso);
     float ralo = mix(1.0 - step(0.5, mod(n, 3.0)), 1.0, uRojaA);
-    float a = mix(0.8 * uTono * mix(1.0, 1.4, 1.0 - uRojaA) * max(ralo, uRojaA), 1.0, roja) * uPerfiles * borde(vUV) * (1.0 - niebla) * huecoF();
+    // donde las líneas se aprietan contra un bloque, se aclaran un poco
+    float a = mix(0.8 * uTono * mix(1.0, 1.4, 1.0 - uRojaA) * ralo * (1.0 - vApriete * 0.45), 1.0, roja)
+            * uPerfiles * borde(vUV) * (1.0 - niebla) * libre();
     color = vec4(mix(uTinta, uRojo, roja), a);
   }`;
 
@@ -250,11 +328,17 @@
     escalera: [0, 0, 2.6, 36, 11, -4, 1, 0.6, 0.4],
     lente:    [0, 0, 1.0, 34, 62, 200, 0.6, 0.7, 0.36],
     calma:    [0, 2, 0.4, 30, 22, 330, 1, 0, 0.38],
+    barra:    [0, -2, 0.6, 30, 50, 8, 1, 0, 0.4],
+    codigo:   [-2, 0, 0.4, 27, 58, -6, 1, 0, 0.42],
+    luz:      [0, 0, 0.8, 30, 38, 40, 1, 0.5, 0.38],
+    pantalla: [0, 1, 0.6, 31, 30, -14, 1, 0, 0.4],
   };
   // forma de cada sección y peso relativo según su distancia al centro de la pantalla
   function mezcla() {
     const centro = innerHeight * 0.5, banda = innerHeight * 0.4;
-    let i = secciones.findIndex((s) => { const r = s.getBoundingClientRect(); return r.top <= centro && r.bottom > centro; });
+    // la más interior que contiene el centro (un proyecto dentro de su sección)
+    let i = -1;
+    secciones.forEach((s, k) => { const r = s.getBoundingClientRect(); if (r.top <= centro && r.bottom > centro) i = k; });
     if (i < 0) i = secciones[0].getBoundingClientRect().top > centro ? 0 : secciones.length - 1;
     const r = secciones[i].getBoundingClientRect();
     const arriba = centro - r.top, abajo = r.bottom - centro;
@@ -274,7 +358,7 @@
 
   // ---------- bucle ----------
   let t0 = performance.now(), enCurso = false;
-  const est = { f: [1, 0, 0, 0, 0], c: ENCUADRE.relieve.slice(), rumboAcum: 0 };
+  const est = { f: FORMAS.map((f, i) => (i === 0 ? 1 : 0)), c: ENCUADRE.relieve.slice() };
   function pedir() { if (listo && !enCurso && !document.hidden) { enCurso = true; requestAnimationFrame(bucle); } }
   document.addEventListener("visibilitychange", pedir);
   addEventListener("scroll", pedir, { passive: true });
@@ -288,7 +372,7 @@
     const subir = reducir ? 1 : Math.min(1, Math.max(0, (seg - 0.2) / 3.4));
 
     // objetivo: mezcla de las dos secciones más cercanas
-    const obj = { f: [0, 0, 0, 0, 0], c: new Array(9).fill(0) };
+    const obj = { f: FORMAS.map(() => 0), c: new Array(9).fill(0) };
     for (const [forma, peso] of mezcla()) {
       obj.f[FORMAS.indexOf(forma)] += peso;
       const e = ENCUADRE[forma];
@@ -296,7 +380,7 @@
     }
     const v = reducir ? 1 : 0.045;
     let quieto = true;
-    for (let n = 0; n < 5; n++) { const dlt = obj.f[n] - est.f[n]; est.f[n] += dlt * v; if (Math.abs(dlt) > 1e-3) quieto = false; }
+    for (let n = 0; n < FORMAS.length; n++) { const dlt = obj.f[n] - est.f[n]; est.f[n] += dlt * v; if (Math.abs(dlt) > 1e-3) quieto = false; }
     for (let n = 0; n < 9; n++) { const dlt = obj.c[n] - est.c[n]; est.c[n] += dlt * v; if (Math.abs(dlt) > 1e-3) quieto = false; }
 
     const [tx, tz, ty, dist0, incl0, rumbo0, perfiles, curvas, tono] = est.c;
@@ -323,12 +407,17 @@
     }
     fuerza += (objF - fuerza) * 0.06;
 
-    // las líneas se apartan del texto de la portada
-    let rect = [-1e4, -1e4, -1e4, -1e4], huecoA = 0;
-    if (hueco) {
-      const r = hueco.getBoundingClientRect();
-      if (r.bottom > 0) { rect = [r.left * dpr, (alto - r.bottom) * dpr, r.right * dpr, (alto - r.top) * dpr]; huecoA = 1; }
+    // bloques de contenido visibles, en NDC: las líneas fluyen a su alrededor
+    const bloques = new Float32Array(MAX_BLOQUES * 4);
+    let nb = 0;
+    for (const el of elementos) {
+      if (nb >= MAX_BLOQUES) break;
+      const r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2 || r.bottom < -80 || r.top > alto + 80) continue;
+      bloques.set([(r.left - 6) / ancho * 2 - 1, 1 - (r.bottom + 6) / alto * 2, (r.right + 6) / ancho * 2 - 1, 1 - (r.top - 6) / alto * 2], nb * 4);
+      nb++;
     }
+    const margen = movil ? [36 / ancho * 2, 44 / alto * 2] : [130 / ancho * 2, 64 / alto * 2];
 
     gl.clearColor(PAPEL[0], PAPEL[1], PAPEL[2], 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -348,8 +437,10 @@
       gl.uniform3fv(P.u.uTinta, TINTA);
       gl.uniform1f(P.u.uNiebla, niebla);
       gl.uniform1f(P.u.uTono, movil ? tono * (0.55 + 0.45 * est.f[0]) : tono);
-      gl.uniform4fv(P.u.uHueco, rect);
-      gl.uniform1f(P.u.uHuecoA, huecoA);
+      gl.uniform4fv(P.u.uB, bloques);
+      gl.uniform1i(P.u.uNB, nb);
+      gl.uniform2fv(P.u.uMargen, margen);
+      gl.uniform2f(P.u.uTam, lienzo.width, lienzo.height);
     };
 
     gl.useProgram(PM.p);
