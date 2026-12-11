@@ -683,6 +683,7 @@
       else { w = vw - 20; maxH = Math.min(vh * 0.6, vh - CABECERA - SITIO_PIN - 12 - reserva); }
       b.el.style.width = w + "px";
       b.el.style.maxHeight = maxH + "px";
+      b.el.style.height = "";
       b.el.style.transform = "none";
       b.dentro.style.transform = "none";
       b.w = w; b.h = b.el.offsetHeight;
@@ -722,6 +723,12 @@
         const nota = p.burbujas.find((b) => b.modo === "nota");
         if (nota) medirBurbuja(nota);
         p.burbujas.forEach((b) => { if (b !== nota) medirBurbuja(b, nota ? nota.h + 10 : 0); });
+        // los hitos van en fila: todas las tarjetas con la misma altura
+        const minis = p.burbujas.filter((b) => b.modo === "mini");
+        if (minis.length) {
+          const hM = Math.max(...minis.map((b) => b.h));
+          minis.forEach((b) => { b.el.style.height = hM + "px"; b.h = hM; });
+        }
         // con la burbuja abajo, el pin se planta en el hueco que queda encima de ella
         const abajo = p.burbujas.find((b) => b.modo === "ancho" || b.modo === "abajo");
         p.yPin = abajo ? Math.max(CABECERA + SITIO_PIN * 0.7, abajo.fy - 34) : null;
@@ -904,6 +911,18 @@
       const M = Math.max(20, vw * 0.035);
       for (const p of paradas) {
         const a = presencia(p.n);
+        // hitos: una fila alineada encima de los pines, sin solaparse
+        let fila = null;
+        if (a > 0.002 && p.tipo === "hitos") {
+          const minis = p.burbujas.filter((b) => b.modo === "mini" && b.marca.pant);
+          if (minis.length) {
+            const y = Math.max(CABECERA + 12, Math.min(...minis.map((b) => b.marca.pant[1])) - minis[0].h - 56);
+            const xs = minis.map((b) => b.marca.pant[0] - b.w / 2);
+            for (let k = 0; k < xs.length; k++) xs[k] = Math.max(xs[k], k ? xs[k - 1] + minis[k - 1].w + 14 : M);
+            for (let k = xs.length - 1; k >= 0; k--) xs[k] = Math.min(xs[k], k < xs.length - 1 ? xs[k + 1] - minis[k].w - 14 : vw - M - minis[k].w);
+            fila = new Map(minis.map((b, k) => [b, [xs[k], y]]));
+          }
+        }
         p.burbujas.forEach((b, nb) => {
           if (a <= 0.002) {
             if (b.a !== 0) {
@@ -920,9 +939,10 @@
           const ancla = mk && mk.pant ? mk.pant : [vw / 2, vh * 0.42];
           let fx = b.fx, fy = b.fy;
           if (b.modo === "lado") fx = p.lado > 0 ? vw - M - b.w : M;
+          else if (b.modo === "mini" && fila && fila.has(b)) [fx, fy] = fila.get(b);
           else if (b.modo === "mini") { fx = Math.min(vw - M - b.w, Math.max(M, ancla[0] - b.w / 2)); fy = Math.max(CABECERA + 6, ancla[1] - b.h - 34 - (nb % 2) * 30); }
           // flotan un poco, cada una a su ritmo
-          const fl = [Math.sin(seg * 0.8 + p.n * 1.7 + nb) * 3, Math.cos(seg * 0.6 + p.n + nb) * 4];
+          const fl = b.modo === "mini" ? [0, Math.cos(seg * 0.6 + p.n) * 3] : [Math.sin(seg * 0.8 + p.n * 1.7 + nb) * 3, Math.cos(seg * 0.6 + p.n + nb) * 4];
           const cxF = fx + b.w / 2 + fl[0], cyF = fy + b.h / 2 + fl[1];
           const quieta = b.modo === "pie" || b.modo === "nota";
           const desde = quieta ? [cxF, cyF + 30] : ancla;
