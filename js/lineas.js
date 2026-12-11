@@ -1,12 +1,13 @@
 /*
- * La página vive dentro de un gráfico de líneas en 3D.
- * El contenido (.hoja) es una lámina tendida sobre el mismo suelo que dibujan las líneas: cada bloque
- * se coloca con la misma cámara que el campo (matrix3d), así que gira, se inclina y se acerca con él.
- * El relieve rodea los bloques: se hunde y se aparta a su alrededor, y cada sección o proyecto
- * (data-forma) le da forma al terreno que tiene alrededor.
- * Al principio la cámara mira las montañas desde lejos; al bajar, sobrevuela y cae sobre la lámina.
- * Formas: relieve (Picos de Europa reales: Terrain Tiles, AWS Open Data; SRTM/GMTED2010, USGS),
- * flujo, escalera, lente, calma, barra (Glassbar), codigo (PocketCode), luz (mod de luces), pantalla.
+ * Un gráfico de líneas en 3D que hace de página.
+ *
+ * Portada (modo mapa): el contenido son puntos marcados en el relieve. Al bajar, la cámara vuela de
+ * punto en punto; de cada punto sale una burbuja flotante con su contenido, y al llegar a cada sección
+ * el terreno se levanta y escribe su título con las propias líneas.
+ * Subpáginas (modo hoja): el contenido es una lámina tendida en el suelo del campo, con la misma cámara.
+ *
+ * Formas del terreno: relieve (Picos de Europa reales: Terrain Tiles, AWS Open Data; SRTM/GMTED2010,
+ * USGS), flujo, escalera, lente, calma, barra (Glassbar), codigo (PocketCode), luz (mod de luces), pantalla.
  * El mapa de alturas va en un PNG: metros = R * 256 + G.
  */
 (() => {
@@ -29,27 +30,32 @@
   // [curvas de nivel, tono]
   const ESTILO = { relieve: [0, 1], flujo: [0, 0.36], escalera: [0.6, 0.4], lente: [0.7, 0.36], calma: [0, 0.38], barra: [0, 0.42], codigo: [0, 0.44], luz: [0.5, 0.4], pantalla: [0, 0.42] };
   const PROYECTOS = new Set(["barra", "codigo", "luz", "pantalla"]);
-  const MAX_BLOQUES = 24, MAX_PARADAS = 14;
+  const MAX_BLOQUES = 24, MAX_PARADAS = 14, MAX_TITULOS = 6;
   const N_PERFILES = movil ? 260 : 420;
-  const N_MUESTRAS = movil ? 150 : 280;
+  const N_MUESTRAS = movil ? 170 : 420;
   const MX = movil ? 150 : 300, MZ = movil ? 200 : 260;
 
   // ---------- shaders ----------
-  const ALTURA = `
-  uniform sampler2D uAlt;
-  uniform float uT, uSubir, uRespira, uEscH, uAnchoHoja;
-  uniform vec4 uPR[${MAX_PARADAS}];
-  uniform vec4 uPP[${MAX_PARADAS}];
-  uniform highp int uNP;
-  uniform vec3 uCursor;
-  float azar(float n){ return fract(sin(n * 127.1) * 43758.5453); }
-  float caja(vec2 q, vec2 c, vec2 m, float s){ vec2 d = abs(q - c) - m; return 1.0 - smoothstep(0.0, s, max(d.x, d.y)); }
+  const SDCAJA = `
   float sdCaja(vec2 p, vec4 r){
     vec2 c = 0.5 * (r.xy + r.zw), e = 0.5 * (r.zw - r.xy);
     vec2 d = abs(p - c) - e;
     return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0);
-  }
-  // uv: dentro del rectángulo de la parada; q: proporción de la hoja (x de 0 a 1 a lo ancho)
+  }`;
+  const ALTURA = `
+  uniform sampler2D uAlt, uTit;
+  uniform float uT, uSubir, uRespira, uEscH, uAnchoHoja;
+  uniform vec4 uPR[${MAX_PARADAS}];
+  uniform vec4 uPP[${MAX_PARADAS}];
+  uniform highp int uNP;
+  uniform vec4 uTR[${MAX_TITULOS}];
+  uniform float uTA[${MAX_TITULOS}];
+  uniform highp int uNT;
+  uniform vec3 uCursor;
+  float azar(float n){ return fract(sin(n * 127.1) * 43758.5453); }
+  float caja(vec2 q, vec2 c, vec2 m, float s){ vec2 d = abs(q - c) - m; return 1.0 - smoothstep(0.0, s, max(d.x, d.y)); }
+  ${SDCAJA}
+  // uv: dentro del rectángulo de la zona; q: en anchos de hoja (x de 0 a 1 a lo ancho)
   float forma(int f, vec2 uv, vec2 q, vec2 medio){
     vec2 km = medio * 2.0 * (48.0 / uAnchoHoja);
     if (f == 0) {
@@ -99,7 +105,7 @@
     float dentro = 1.0 - smoothstep(0.95, 1.0, m);
     return 0.12 + 0.6 * marco + dentro * 0.07 * sin(uv.y * 70.0 - uT * 2.0);
   }
-  // el terreno de cada punto: mezcla de las paradas que lo cubren, en el orden del documento
+  // el terreno de cada punto: la mezcla de las zonas que lo cubren, en orden, y encima los títulos
   void campo(vec2 P, out float h, out float rel, out float curv, out float tono){
     vec2 q0 = P / uAnchoHoja;
     h = (0.16 + 0.08 * sin(q0.x * 6.0 - uT * 0.45) * sin(q0.y * 2.6 + uT * 0.3)) * uEscH;
@@ -115,13 +121,28 @@
       if (f != 0) hf *= uEscH;
       h = mix(h, hf, w); curv = mix(curv, pp.y, w); tono = mix(tono, pp.z, w); rel = mix(rel, f == 0 ? 1.0 : 0.0, w);
     }
+    for (int i = 0; i < ${MAX_TITULOS}; i++) {
+      if (i >= uNT) break;
+      vec4 r = uTR[i];
+      if (P.x < r.x || P.x > r.z || P.y < r.y || P.y > r.w) continue;
+      vec2 uv = (P - r.xy) / (r.zw - r.xy);
+      float v = texture(uTit, vec2(uv.x, (float(i) + 0.04 + uv.y * 0.92) / ${MAX_TITULOS}.0)).r;
+      // las letras suben del suelo con una onda que las recorre
+      float ola = 0.9 + 0.1 * sin(uv.x * 9.0 - uT * 1.6);
+      float letra = smoothstep(0.08, 0.5, v);
+      h = mix(h, 0.12, uTA[i] * 0.85) + uTA[i] * v * 0.62 * ola;
+      curv = max(curv, uTA[i] * letra);
+      // las letras en tinta llena; el suelo de alrededor se aclara para que se lean
+      tono = mix(tono, mix(0.16, 1.0, letra), uTA[i]);
+    }
     h += uRespira * 0.03 * uEscH * sin(q0.x * 46.0 - uT * 1.3 + q0.y * 23.0) * sin(uT * 0.4 + q0.y * 5.0);
     float dc = distance(P, uCursor.xy) / max(uEscH, 0.3);
     h += uCursor.z * 0.3 * uEscH * exp(-dc * dc / 10.0) * sin(dc * 2.6 - uT * 3.2);
   }`;
-  // bloques de contenido en el suelo (km): las líneas se apartan y el terreno se hunde a su alrededor
+  // bloques en el suelo (km): las líneas se apartan y el terreno se allana a su alrededor (uBH.x = altura del rellano)
   const BLOQUES = `
   uniform vec4 uB[${MAX_BLOQUES}];
+  uniform vec2 uBH[${MAX_BLOQUES}];
   uniform highp int uNB;
   uniform vec2 uMargen;
   vec2 apartar(vec2 P, out float apriete){
@@ -140,38 +161,36 @@
     }
     return P;
   }
-  float claro(vec2 P){
-    float f = 1.0;
+  float rellanos(vec2 P, float h){
     for (int i = 0; i < ${MAX_BLOQUES}; i++) {
       if (i >= uNB) break;
-      f = min(f, smoothstep(0.0, uMargen.y * 1.6, sdCaja(P, uB[i])));
+      h = mix(uBH[i].x, h, smoothstep(0.0, uMargen.y * 1.6, sdCaja(P, uB[i])));
     }
-    return f;
+    return h;
   }`;
   const LIBRE = `
   uniform vec4 uB[${MAX_BLOQUES}];
+  uniform vec2 uBH[${MAX_BLOQUES}];
   uniform highp int uNB;
   uniform float uLibre;
-  float sdCaja(vec2 p, vec4 r){
-    vec2 c = 0.5 * (r.xy + r.zw), e = 0.5 * (r.zw - r.xy);
-    vec2 d = abs(p - c) - e;
-    return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0);
-  }
+  ${SDCAJA}
   float borde(vec2 uv){ vec2 b = min(uv, 1.0 - uv); return smoothstep(0.0, 0.06, min(b.x, b.y)); }
-  // nada se dibuja encima del contenido
+  // nada se dibuja encima del contenido de la hoja
   float libre(vec2 P){
     float f = 1.0;
     for (int i = 0; i < ${MAX_BLOQUES}; i++) {
       if (i >= uNB) break;
-      f *= smoothstep(-uLibre * 0.2, uLibre, sdCaja(P, uB[i]));
+      if (uBH[i].y > 0.5) f *= smoothstep(-uLibre * 0.2, uLibre, sdCaja(P, uB[i]));
     }
     return f;
   }`;
 
-  const VS = (desfase) => `#version 300 es
+  // sesgo: las líneas se acercan a la cámara una fracción de su distancia, para no hundirse en la malla
+  const VS = (desfase, sesgo) => `#version 300 es
   precision highp float;
   in vec2 aUV;
   uniform mat4 uVP;
+  uniform vec3 uCam;
   uniform vec4 uMalla;
   ${ALTURA}
   ${BLOQUES}
@@ -182,10 +201,10 @@
     vLinea = P.y;
     P = apartar(P, vApriete);
     float h; campo(P, h, vRel, vCurv, vTono);
-    h *= claro(P);
+    h = rellanos(P, h);
     vec3 p = vec3(P.x, h * ${EXAG.toFixed(2)} + ${desfase}, P.y);
     vAlt = h; vUV = aUV; vPos = p;
-    gl_Position = uVP * vec4(p, 1.0);
+    gl_Position = uVP * vec4(p + (uCam - p) * ${sesgo}, 1.0);
   }`;
   const FS_MALLA = `#version 300 es
   precision highp float;
@@ -219,9 +238,9 @@
   void main(){
     float roja = (1.0 - step(uPaso * 0.5, abs(vLinea - uRojaZ))) * uRojaA * step(0.5, vRel);
     float niebla = smoothstep(uNiebla * 0.4, uNiebla, distance(vPos, uCam));
-    // fuera de las montañas se dibuja una línea de cada dos
+    // fuera de las montañas y de los títulos se dibuja una línea de cada dos
     float n = floor(vLinea / uPaso);
-    float ralo = mix(1.0 - step(0.5, mod(n, 2.0)), 1.0, vRel);
+    float ralo = mix(1.0 - step(0.5, mod(n, 2.0)), 1.0, max(vRel, smoothstep(0.45, 0.65, vTono)));
     float a = mix(0.8 * vTono * mix(1.0, 1.4, 1.0 - vRel) * ralo * (1.0 - vApriete * 0.45), 1.0, roja)
             * borde(vUV) * (1.0 - niebla) * libre(vPos.xz);
     if (a < 0.004) discard;
@@ -244,12 +263,13 @@
     return { p, u };
   }
   let PM, PP;
-  try { PM = programa(VS("0.0"), FS_MALLA); PP = programa(VS("0.012"), FS_PERFIL); }
+  try { PM = programa(VS("0.0", "0.0"), FS_MALLA); PP = programa(VS("0.012", "0.004"), FS_PERFIL); }
   catch (e) { console.error(e); html.classList.add("sin-webgl"); return; }
 
-  // la página entra en el gráfico solo si hay hoja y movimiento
-  const tres = !!hoja && !reducir;
-  if (tres) html.classList.add("tres");
+  // modo: mapa (portada), hoja (subpáginas) o quieto (movimiento reducido)
+  const modo = !hoja || reducir ? "quieto" : portada ? "mapa" : "hoja";
+  if (modo !== "quieto") html.classList.add("tres");
+  if (modo === "mapa") html.classList.add("mapa");
 
   // ---------- matrices ----------
   function perspectiva(fov, asp, cerca, lejos) {
@@ -312,7 +332,23 @@
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idxPerf, gl.STATIC_DRAW);
   gl.bindVertexArray(null);
 
-  // ---------- alturas ----------
+  // ---------- texturas: alturas reales (unidad 0) y títulos (unidad 1) ----------
+  function textura(unidad, ancho, alto, formatoInt, formato, tipo, datos) {
+    gl.activeTexture(gl.TEXTURE0 + unidad);
+    const t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    if (datos instanceof HTMLCanvasElement) gl.texImage2D(gl.TEXTURE_2D, 0, formatoInt, formato, tipo, datos);
+    else gl.texImage2D(gl.TEXTURE_2D, 0, formatoInt, ancho, alto, 0, formato, tipo, datos);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.activeTexture(gl.TEXTURE0);
+  }
+  textura(0, 1, 1, gl.R16F, gl.RED, gl.FLOAT, new Float32Array([0]));
+  textura(1, 1, 1, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
+
   let tAlturas = -1;
   fetch(raiz + (movil || navigator.connection?.saveData ? "relieve-m.png" : "relieve.png"))
     .then((r) => r.blob())
@@ -325,30 +361,50 @@
       const d = x.getImageData(0, 0, img.width, img.height).data;
       const alt = new Float32Array(img.width * img.height);
       for (let i = 0; i < alt.length; i++) alt[i] = (d[i * 4] * 256 + d[i * 4 + 1]) / 1000;
-      const tex = gl.createTexture();
-      gl.bindTexture(gl.TEXTURE_2D, tex);
-      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, img.width, img.height, 0, gl.RED, gl.FLOAT, alt);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      textura(0, img.width, img.height, gl.R16F, gl.RED, gl.FLOAT, alt);
       tAlturas = performance.now();
       pedir();
     })
     .catch((e) => console.error(e));
 
-  // ---------- medidas de la hoja (en píxeles de la hoja, sin transformar) ----------
-  const SEL_BLOQUES = ".portadilla > *, .seccion__cabeza > *, .proyecto__cabeza, .proyecto__texto, .proyecto__media, .anteriores, .hitos, .herramientas, .fotos-portada, .fotos-pie, .contacto > *, .filtros, .galeria, .ficha-equipo, .lista-recientes, .modulo > *, .agp-portada > *, .pie .envoltura > *";
-  const piezas = tres ? [...hoja.querySelectorAll("main .envoltura > *, :scope > .pie")] : [];
-  const paradasEl = tres ? [...hoja.querySelectorAll("[data-forma]")] : [];
-  const bloquesEl = tres ? [...hoja.querySelectorAll(SEL_BLOQUES)] : [];
-  const extra = new Set();
-  const medidas = new Map();
-  let vw = 0, vh = 0, dpr = 1, s = 0.03, anchoKm = 48, heroLen = 0, hojaAlto = 0;
-  const fov = (movil ? 56 : 36) * Math.PI / 180;
+  // títulos de sección pintados en una tira de filas; el terreno los levanta
+  function pintarTitulos(textos) {
+    const c = document.createElement("canvas");
+    const FW = 2048, FH = 320;
+    c.width = FW; c.height = FH * MAX_TITULOS;
+    const x = c.getContext("2d");
+    x.fillStyle = "#000"; x.fillRect(0, 0, c.width, c.height);
+    x.fillStyle = "#fff"; x.textAlign = "center"; x.textBaseline = "middle";
+    if ("fontStretch" in x) x.fontStretch = "condensed";
+    if ("filter" in x) x.filter = "blur(11px)";
+    textos.forEach((t, i) => {
+      x.font = '800 250px Archivo, "Arial Narrow", sans-serif';
+      const w = x.measureText(t).width;
+      x.save();
+      x.translate(FW / 2, FH * i + FH * 0.54);
+      x.scale(Math.min(1, (FW * 0.94) / w), 1);
+      x.fillText(t, 0, 0);
+      x.restore();
+    });
+    textura(1, 0, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+    pedir();
+  }
 
-  function medir() {
+  // ---------- estado común ----------
+  let vw = 0, vh = 0, dpr = 1;
+  const fov = (movil ? 56 : 36) * Math.PI / 180;
+  const suave = (t) => t * t * (3 - 2 * t);
+  const masSuave = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+  const limitar = (t) => Math.min(1, Math.max(0, t));
+  const mezclar = (a, b, t) => a + (b - a) * t;
+  const enPantalla = (vp, p) => {
+    const x = vp[0] * p[0] + vp[4] * p[1] + vp[8] * p[2] + vp[12];
+    const y = vp[1] * p[0] + vp[5] * p[1] + vp[9] * p[2] + vp[13];
+    const w = vp[3] * p[0] + vp[7] * p[1] + vp[11] * p[2] + vp[15];
+    return [(x / w + 1) / 2 * vw, (1 - y / w) / 2 * vh, w];
+  };
+
+  function tamLienzo() {
     vw = innerWidth; vh = innerHeight;
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     const maxPx = movil ? 1.8e6 : 4.2e6;
@@ -356,35 +412,481 @@
     lienzo.width = Math.round(vw * dpr);
     lienzo.height = Math.round(vh * dpr);
     gl.viewport(0, 0, lienzo.width, lienzo.height);
-    s = 30 / vh;                  // km por píxel de la hoja: una pantalla de alto son 30 km
-    anchoKm = vw * s;
-    if (!tres) return;
-    heroLen = portada ? vh : 0;
-    html.classList.add("midiendo");
-    medidas.clear();
-    for (const el of [...piezas, ...paradasEl, ...bloquesEl, ...extra]) {
-      const r = el.getBoundingClientRect();
-      medidas.set(el, [r.left, r.top, r.width, r.height]);
-    }
-    hojaAlto = hoja.offsetHeight;
-    html.classList.remove("midiendo");
-    document.body.style.height = Math.round(heroLen + hojaAlto) + "px";
   }
-  function medida(el) {
-    if (!medidas.has(el)) {
+
+  // Cada director prepara un fotograma: cámara, zonas del terreno, títulos, bloques y malla,
+  // y después coloca lo que va encima del lienzo con la misma cámara.
+
+  // =====================================================================================
+  // MODO MAPA: puntos marcados, burbujas y títulos en el relieve
+  // =====================================================================================
+  function directorMapa() {
+    const main = hoja.querySelector("main");
+    const capa = document.createElement("div");
+    capa.className = "mapa-capa";
+    const NS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(NS, "svg");
+    capa.appendChild(svg);
+    document.body.appendChild(capa);
+    const nuevo = (tag, attrs, padre = svg) => { const e = document.createElementNS(NS, tag); for (const a in attrs) e.setAttribute(a, attrs[a]); padre.appendChild(e); return e; };
+    const gRuta = nuevo("polyline", { class: "mapa-ruta" });
+    const gConectores = nuevo("g", { "aria-hidden": "true" });
+    const gPines = nuevo("g", {});
+    const porId = new Map();
+
+    // una burbuja: el elemento (o varios, envueltos) pasa a flotar; su contenido se desplaza por dentro
+    // (cada bloque conserva su propio maquetado: se envuelve entero; un <li> no, para no sacarlo de su lista)
+    function burbuja(els, modoB) {
+      const lista = [].concat(els);
+      const dentro = document.createElement("div");
+      dentro.className = "burbuja__dentro";
+      let el;
+      if (lista.length === 1 && lista[0].tagName === "LI") {
+        el = lista[0];
+        while (el.firstChild) dentro.appendChild(el.firstChild);
+      } else {
+        el = document.createElement("div");
+        lista[0].before(el);
+        lista.forEach((e) => dentro.appendChild(e));
+        if (lista[0].id) porId.set(lista[0].id, null);
+        el.dataset.de = lista[0].id || "";
+      }
+      el.appendChild(dentro);
+      el.classList.add("burbuja", "burbuja--" + modoB);
+      const linea = modoB === "pie" || modoB === "nota" ? null : nuevo("line", { class: "mapa-conector" }, gConectores);
+      return { el, dentro, modo: modoB, linea, w: 0, h: 0, sobra: 0, a: -1 };
+    }
+
+    // ---- recorrido: se construye una vez a partir del documento ----
+    const paradas = [{ tipo: "portada", burbujas: [] }];
+    const zonas = [[-25, -37.25, 25, -8.75, "relieve", 3]];     // [x0, z0, x1, z1, forma, margen]
+    const titulos = [];        // { texto, z, parada }
+    const marcas = [];         // { x, z, alto, nombre, parada }
+    let z = -82, lado = 1;
+    const etiqueta = (el) => (el.querySelector(".proyecto__nombre, h3")?.textContent || "").trim();
+
+    for (const sec of main.querySelectorAll(":scope > section.seccion")) {
+      const zIni = z, idxZona = zonas.length;
+      const h2 = sec.querySelector(".titulo-seccion");
+      const intro = sec.querySelector(".seccion__cabeza .entradilla");
+      if (titulos.length < MAX_TITULOS) titulos.push({ texto: (h2?.textContent || "").trim().toUpperCase(), z, parada: paradas.length });
+      paradas.push({ tipo: "titulo", id: sec.id, z, titulo: titulos.length - 1, burbujas: intro ? [burbuja(intro, "pie")] : [] });
+      z -= 34;
+      const punto = (x, nombre, forma, ancho) => {
+        const p = { tipo: "punto", z, lado, ancho, burbujas: [] };
+        const mk = { x, z, alto: 0.3, nombre, parada: paradas.length };
+        marcas.push(mk); p.marca = mk;
+        if (forma) zonas.push([x - 22, z - 15, x + 22, z + 15, forma, 4]);
+        paradas.push(p);
+        z -= 34; lado = -lado;
+        return p;
+      };
+      for (const it of sec.querySelectorAll(":scope > .envoltura > *")) {
+        if (it.matches(".seccion__cabeza, .perfil, .fotos-pie")) continue;
+        if (it.classList.contains("pareja") || it.matches("article.proyecto")) {
+          for (const art of it.matches("article") ? [it] : it.querySelectorAll("article.proyecto")) {
+            const p = punto(-lado * 7, etiqueta(art), art.dataset.forma || it.dataset.forma, false);
+            p.id = art.id; p.burbujas.push(burbuja(art, movil ? "abajo" : "lado"));
+          }
+        } else if (it.classList.contains("hitos")) {
+          // un hito en cada peldaño de la escalera
+          const lis = [...it.children];
+          const p = { tipo: "hitos", z, burbujas: [], marcas: [] };
+          zonas.push([-26, z - 9, 26, z + 9, "escalera", 3]);
+          lis.forEach((li, n) => {
+            const mk = { x: -26 + (52 * (n + 0.5)) / lis.length, z, alto: 0.15 + n * 0.36, nombre: "", parada: paradas.length };
+            marcas.push(mk); p.marcas.push(mk);
+            if (!movil) { const b = burbuja(li, "mini"); b.marca = mk; p.burbujas.push(b); }
+          });
+          if (movil) p.burbujas.push(burbuja(it, "abajo"));
+          paradas.push(p);
+          z -= 34;
+        } else if (it.classList.contains("fotos-portada")) {
+          const pie = sec.querySelector(".fotos-pie");
+          const p = punto(0, "Fotos", null, true);
+          p.burbujas.push(burbuja(pie ? [it, pie] : it, movil ? "abajo" : "ancho"));
+        } else {
+          const ancho = it.matches(".contacto, .anteriores");
+          const nombre = it.classList.contains("anteriores") ? "Antes" : it.classList.contains("herramientas") ? "Herramientas" : it.classList.contains("contacto") ? "Contacto" : "";
+          const p = punto(ancho ? 0 : -lado * 7, nombre, null, ancho);
+          p.burbujas.push(burbuja(it, movil ? "abajo" : ancho ? "ancho" : "lado"));
+        }
+      }
+      // la zona de la sección va antes que las de sus puntos, para que estas manden dentro
+      zonas.splice(idxZona, 0, [-50, z + 14, 50, zIni + 18, sec.dataset.forma || "flujo", 6]);
+      z -= 6;
+    }
+    const pie = hoja.querySelector(":scope > .pie");
+    if (pie) paradas[paradas.length - 1].burbujas.push(burbuja(pie, "nota"));
+    zonas.splice(MAX_PARADAS);
+
+    const fuentes = document.fonts ? document.fonts.load("800 250px Archivo") : Promise.resolve();
+    fuentes.catch(() => {}).then(() => pintarTitulos(titulos.map((t) => t.texto)));
+
+    // pines: palo, cabeza, onda y etiqueta
+    for (const mk of marcas) {
+      mk.g = nuevo("g", { class: "mapa-pin" }, gPines);
+      mk.palo = nuevo("line", {}, mk.g);
+      mk.onda = nuevo("circle", { class: "mapa-onda", r: 0 }, mk.g);
+      mk.cabeza = nuevo("circle", { class: "mapa-cabeza", r: 4 }, mk.g);
+      if (mk.nombre) {
+        mk.texto = nuevo("text", { class: "mapa-etiqueta" }, mk.g);
+        mk.texto.textContent = mk.nombre;
+        mk.g.classList.add("con-nombre");
+        mk.g.addEventListener("click", () => irA(paradas[mk.parada]));
+      }
+    }
+
+    // ---- medidas: poses de cámara, tamaños de las burbujas y longitud del recorrido ----
+    let total = 0;
+    const tituloAncho = () => (movil ? 30 : 46);
+    // mueve el objetivo para que el punto P salga en (ox, oy) de la pantalla (-1..1)
+    function conDesvio(P, d, i, r, ox, oy) {
+      const th = Math.tan(fov / 2), asp = vw / vh;
+      const rr = r * Math.PI / 180, ii = i * Math.PI / 180;
+      const der = [Math.cos(rr), 0, -Math.sin(rr)], atras = [Math.sin(rr), 0, Math.cos(rr)];
+      const mx = ox * d * th * asp, my = (oy * d * th) / Math.sin(ii);
+      return { T: [P[0] - der[0] * mx + atras[0] * my, P[1], P[2] - der[2] * mx + atras[2] * my], d, i, r };
+    }
+    function pose(p) {
+      const asp = vw / vh, th = Math.tan(fov / 2);
+      if (p.tipo === "portada") return { T: [2, 1.8 * EXAG * 0.5, -15], d: 31 * (movil ? 1.15 : 1), i: 21, r: -12 };
+      if (p.tipo === "titulo") {
+        const d = Math.max(24, (tituloAncho() * 0.58) / (th * asp));
+        return conDesvio([0, 0.6, p.z], d, 62, p.titulo % 2 ? 5 : -5, 0, movil ? 0.22 : 0.14);
+      }
+      if (p.tipo === "hitos") {
+        const d = Math.max(26, (54 * 0.56) / (th * asp));
+        return conDesvio([0, 0.6, p.z], d, 44, 0, 0, movil ? 0.45 : -0.12);
+      }
+      const P = [p.marca.x, p.marca.alto * EXAG, p.z];
+      if (movil) return conDesvio(P, 28, 46, p.lado * 12, 0, 0.55);
+      if (p.ancho) return conDesvio(P, 30, 50, p.lado * 8, 0, 0.74);
+      return conDesvio(P, 28, 40, p.lado * 20, -p.lado * 0.5, 0);
+    }
+    function medirBurbuja(b) {
+      const M = Math.max(20, vw * 0.035);
+      let w, maxH;
+      if (b.modo === "lado") { w = Math.min(620, vw * 0.44); maxH = vh - 130; }
+      else if (b.modo === "ancho") { w = Math.min(1000, vw - 2 * M); maxH = vh * 0.62; }
+      else if (b.modo === "pie") { w = Math.min(560, vw - 2 * M); maxH = vh * 0.3; }
+      else if (b.modo === "nota") { w = Math.min(900, vw - 2 * M); maxH = 120; }
+      else if (b.modo === "mini") { w = Math.min(210, vw / 6.2); maxH = 260; }
+      else { w = vw - 20; maxH = vh * 0.58; }
+      b.el.style.width = w + "px";
+      b.el.style.maxHeight = maxH + "px";
+      b.el.style.transform = "none";
+      b.dentro.style.transform = "none";
+      b.w = w; b.h = b.el.offsetHeight;
+      const cs = getComputedStyle(b.el);
+      b.sobra = Math.max(0, b.dentro.scrollHeight - (b.el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)));
+    }
+    function medir() {
+      total = 0;
+      paradas.forEach((p, n) => {
+        p.pose = pose(p);
+        p.burbujas.forEach(medirBurbuja);
+        const sobra = Math.max(0, ...p.burbujas.map((b) => b.sobra));
+        p.vuelo = n === 0 ? 0 : (p.tipo === "titulo" ? 0.85 : 0.75) * vh;
+        p.estancia = (p.tipo === "portada" ? 0.35 : p.tipo === "hitos" ? 0.7 : 0.45) * vh + sobra + (n === paradas.length - 1 ? 0.15 * vh : 0);
+        p.inicio = total;
+        total += p.vuelo + p.estancia;
+      });
+      document.body.style.height = Math.round(total + vh) + "px";
+    }
+    function irA(p, comportamiento) { scrollTo({ top: p.inicio + p.vuelo + 2, behavior: comportamiento || "smooth" }); }
+
+    // enlaces internos, foco y hash: llevan la cámara a su punto
+    paradas.forEach((p) => { if (p.id) porId.set(p.id, p); p.burbujas.forEach((b) => { const id = b.el.id || b.el.dataset.de; if (id) porId.set(id, p); }); });
+    for (const [id, p] of porId) if (!p) porId.delete(id);
+    let actual = paradas[0];
+    document.addEventListener("click", (e) => {
+      const a = e.target.closest('a[href^="#"]');
+      if (!a) return;
+      const id = decodeURIComponent(a.getAttribute("href").slice(1));
+      const p = porId.get(id);
+      if (!p) return;
+      e.preventDefault();
+      history.pushState(null, "", "#" + id);
+      irA(p);
+    });
+    document.addEventListener("focusin", (e) => {
+      const p = paradas.find((pp) => pp.burbujas.some((b) => b.el.contains(e.target)));
+      if (p && p !== actual) irA(p, "instant");
+    });
+
+    function fotograma(seg) {
+      const y = scrollY;
+      let n = 0;
+      while (n + 1 < paradas.length && paradas[n + 1].inicio <= y) n++;
+      const p = paradas[n];
+      const local = y - p.inicio;
+      const f = p.vuelo ? limitar(local / p.vuelo) : 1;
+      const estar = Math.max(0, local - p.vuelo);
+      actual = f >= 1 ? p : paradas[n - 1] || p;
+
+      // cámara: de la parada anterior a esta, levantándose a mitad de vuelo
+      const A = (paradas[n - 1] || p).pose, B = p.pose, e = masSuave(f);
+      const arco = Math.sin(Math.PI * e);
+      const T = [0, 1, 2].map((q) => mezclar(A.T[q], B.T[q], e));
+      const d = Math.exp(mezclar(Math.log(A.d), Math.log(B.d), e)) * (1 + 0.45 * arco);
+      const i = mezclar(A.i, B.i, e) - 10 * arco;
+      const r = mezclar(A.r, B.r, e);
+
+      // presencia de cada parada (0-1): entra al final del vuelo y sale al empezar el siguiente
+      const presencia = (k) => {
+        if (k === n) return p.vuelo ? suave(limitar((f - 0.55) / 0.45)) : 1;
+        if (k === n - 1) return 1 - suave(limitar(f / 0.4));
+        return 0;
+      };
+      const tA = titulos.map((t) => 0.28 + 0.72 * (t.parada === n ? suave(limitar((f - 0.15) / 0.85)) : t.parada === n - 1 ? 1 - suave(limitar(f / 0.7)) : 0));
+      const ta = tituloAncho();
+      return {
+        obj: [T[0], T[1], T[2], d, i, r],
+        zonas,
+        titulos: titulos.map((t) => [-ta / 2, t.z - ta / 12.8, ta / 2, t.z + ta / 12.8]), tA,
+        // los pines son rellanos: las líneas se apartan y se allanan a su alrededor
+        bloques: marcas.map((mk) => ({ r: [mk.x - 1.1, mk.z - 1.1, mk.x + 1.1, mk.z + 1.1], h: mk.alto, ocultar: 0 })),
+        margen: [2.6, 1.4],
+        rojaA: n === 0 ? 1 : n === 1 ? 1 - f : 0,
+        malla: (cam) => {
+          const fondo = movil ? 120 : 150, paso = fondo / N_PERFILES;
+          const ancho = movil ? 90 : 120, pasoX = ancho / (N_MUESTRAS - 1);
+          return { cx: Math.round(cam[0] / pasoX) * pasoX, cz: Math.round((cam[2] - fondo * 0.34) / paso) * paso, ancho, fondo, paso };
+        },
+        anchoHoja: 48, escH: 1,
+        despues: (vp, ojo, niebla) => dibujarCapa(vp, ojo, niebla, n, f, estar, presencia, seg),
+      };
+    }
+
+    // pines, conectores y burbujas, colocados con la misma cámara que el terreno
+    function dibujarCapa(vp, ojo, niebla, n, f, estar, presencia, seg) {
+      svg.setAttribute("viewBox", `0 0 ${vw} ${vh}`);
+      const PALO = movil ? 2.6 : 3.4;
+      for (const mk of marcas) {
+        const base = [mk.x, mk.alto * EXAG, mk.z];
+        const sa = enPantalla(vp, base), sb = enPantalla(vp, [mk.x, mk.alto * EXAG + PALO, mk.z]);
+        mk.pant = sb[2] > 0.5 ? sb : null;
+        const lejos = Math.hypot(base[0] - ojo[0], base[1] - ojo[1], base[2] - ojo[2]);
+        const o = sa[2] > 0.5 && sb[2] > 0.5 ? 1 - limitar((lejos - niebla * 0.45) / (niebla * 0.5)) : 0;
+        if (o <= 0.01) { mk.g.style.display = "none"; continue; }
+        mk.g.style.display = "";
+        const activo = presencia(mk.parada);
+        mk.g.style.opacity = o.toFixed(3);
+        mk.g.classList.toggle("activo", activo > 0.5);
+        mk.palo.setAttribute("x1", sa[0].toFixed(1)); mk.palo.setAttribute("y1", sa[1].toFixed(1));
+        mk.palo.setAttribute("x2", sb[0].toFixed(1)); mk.palo.setAttribute("y2", sb[1].toFixed(1));
+        mk.cabeza.setAttribute("cx", sb[0].toFixed(1)); mk.cabeza.setAttribute("cy", sb[1].toFixed(1));
+        mk.cabeza.setAttribute("r", (4 + 3 * activo).toFixed(2));
+        const fase = (seg * 0.6 + mk.x * 0.01 + 10) % 1;
+        mk.onda.setAttribute("cx", sb[0].toFixed(1)); mk.onda.setAttribute("cy", sb[1].toFixed(1));
+        mk.onda.setAttribute("r", (6 + 22 * fase).toFixed(1));
+        mk.onda.style.opacity = (activo * (1 - fase) * 0.8).toFixed(3);
+        if (mk.texto) {
+          mk.texto.setAttribute("x", (sb[0] + 10).toFixed(1)); mk.texto.setAttribute("y", (sb[1] + 4).toFixed(1));
+          mk.texto.style.opacity = (1 - activo).toFixed(3);
+        }
+      }
+      // la ruta roja que une los hitos de la trayectoria
+      const hitos = paradas.find((p) => p.tipo === "hitos");
+      if (hitos) {
+        const o = Math.max(presencia(paradas.indexOf(hitos)), 0);
+        gRuta.style.opacity = o.toFixed(3);
+        if (o > 0.01 && hitos.marcas.every((mk) => mk.pant)) gRuta.setAttribute("points", hitos.marcas.map((mk) => mk.pant[0].toFixed(1) + "," + mk.pant[1].toFixed(1)).join(" "));
+      }
+      // burbujas
+      paradas.forEach((p, k) => {
+        const a = presencia(k);
+        p.burbujas.forEach((b, nb) => {
+          if (a <= 0.002) {
+            if (b.a !== 0) { b.el.style.opacity = "0"; b.el.style.pointerEvents = "none"; b.el.style.visibility = "hidden"; if (b.linea) b.linea.style.opacity = "0"; b.a = 0; }
+            return;
+          }
+          const aa = b.modo === "mini" ? limitar(a * 1.8 - nb * 0.16) : a;
+          b.a = aa;
+          const ea = masSuave(aa);
+          const M = Math.max(20, vw * 0.035);
+          const mk = b.marca || p.marca || (p.marcas && p.marcas[2]);
+          const ancla = mk && mk.pant ? mk.pant : [vw / 2, vh * 0.42];
+          const nota = p.burbujas.find((o) => o.modo === "nota");
+          const reserva = nota && nota !== b ? nota.h + 10 : 0;
+          let fx, fy;
+          if (b.modo === "lado") { fx = p.lado > 0 ? vw - M - b.w : M; fy = Math.max(72, (vh - b.h) / 2 + 10); }
+          else if (b.modo === "ancho") { fx = (vw - b.w) / 2; fy = Math.max(vh * 0.3, vh - b.h - 24 - reserva); }
+          else if (b.modo === "pie") { fx = (vw - b.w) / 2; fy = vh - b.h - (movil ? 24 : 56); }
+          else if (b.modo === "nota") { fx = (vw - b.w) / 2; fy = vh - b.h - 6; }
+          else if (b.modo === "mini") { fx = ancla[0] - b.w / 2; fy = ancla[1] - b.h - 34 - (nb % 2) * 30; }
+          else { fx = 10; fy = vh - b.h - 12 - reserva; }
+          // flotan un poco
+          const fl = [Math.sin(seg * 0.8 + k * 1.7 + nb) * 3, Math.cos(seg * 0.6 + k + nb) * 4];
+          const cxF = fx + b.w / 2 + fl[0], cyF = fy + b.h / 2 + fl[1];
+          const quieta = b.modo === "pie" || b.modo === "nota";
+          const desde = quieta ? [cxF, cyF + 30] : ancla;
+          const cx = mezclar(desde[0], cxF, ea), cy = mezclar(desde[1], cyF, ea);
+          const esc = quieta ? 1 : 0.12 + 0.88 * ea;
+          b.el.style.visibility = "visible";
+          b.el.style.opacity = Math.min(1, aa * 1.4).toFixed(3);
+          b.el.style.pointerEvents = aa > 0.9 ? "auto" : "none";
+          b.el.style.transform = `translate3d(${(cx - b.w / 2).toFixed(1)}px, ${(cy - b.h / 2).toFixed(1)}px, 0) scale(${esc.toFixed(4)})`;
+          // el contenido largo se lee bajando: la página desplaza el interior de la burbuja
+          const baja = k === n ? Math.min(b.sobra, Math.max(0, estar - 0.12 * vh)) : k === n - 1 ? b.sobra : 0;
+          b.dentro.style.transform = baja ? `translateY(${(-baja).toFixed(1)}px)` : "";
+          if (b.linea) {
+            const w2 = (b.w * esc) / 2, h2 = (b.h * esc) / 2;
+            const px = Math.min(Math.max(ancla[0], cx - w2), cx + w2), py = Math.min(Math.max(ancla[1], cy - h2), cy + h2);
+            b.linea.setAttribute("x1", ancla[0].toFixed(1)); b.linea.setAttribute("y1", ancla[1].toFixed(1));
+            b.linea.setAttribute("x2", px.toFixed(1)); b.linea.setAttribute("y2", py.toFixed(1));
+            b.linea.style.opacity = (ea * 0.9).toFixed(3);
+          }
+        });
+      });
+    }
+
+    window.__tres = { heroLen: () => vh * 0.9, arriba: () => 0, registrar: () => {} };
+    addEventListener("load", () => {
+      medir();
+      const id = location.hash && decodeURIComponent(location.hash.slice(1));
+      if (id && porId.has(id)) irA(porId.get(id), "instant");
+      pedir();
+    });
+    if (document.fonts) document.fonts.ready.then(() => { medir(); pedir(); });
+    return { medir, fotograma };
+  }
+
+  // =====================================================================================
+  // MODO HOJA (subpáginas): la página es una lámina en el suelo del campo
+  // =====================================================================================
+  function directorHoja() {
+    const SEL_BLOQUES = ".portadilla > *, .seccion__cabeza > *, .proyecto__cabeza, .proyecto__texto, .proyecto__media, .anteriores, .hitos, .herramientas, .fotos-portada, .fotos-pie, .contacto > *, .filtros, .galeria, .ficha-equipo, .lista-recientes, .modulo > *, .agp-portada > *, .pie .envoltura > *";
+    const piezas = [...hoja.querySelectorAll("main .envoltura > *, :scope > .pie")];
+    const zonasEl = [...hoja.querySelectorAll("[data-forma]")];
+    const bloquesEl = [...hoja.querySelectorAll(SEL_BLOQUES)];
+    const extra = new Set();
+    const medidas = new Map();
+    let s = 0.03, anchoKm = 48, hojaAlto = 0;
+
+    function medir() {
+      s = 30 / vh;
+      anchoKm = vw * s;
       html.classList.add("midiendo");
-      const r = el.getBoundingClientRect();
+      medidas.clear();
+      for (const el of [...piezas, ...zonasEl, ...bloquesEl, ...extra]) {
+        const r = el.getBoundingClientRect();
+        medidas.set(el, [r.left, r.top, r.width, r.height]);
+      }
+      hojaAlto = hoja.offsetHeight;
       html.classList.remove("midiendo");
-      medidas.set(el, [r.left, r.top, r.width, r.height]);
+      document.body.style.height = Math.round(hojaAlto) + "px";
     }
-    return medidas.get(el);
+    function medida(el) {
+      if (!medidas.has(el)) {
+        html.classList.add("midiendo");
+        const r = el.getBoundingClientRect();
+        html.classList.remove("midiendo");
+        medidas.set(el, [r.left, r.top, r.width, r.height]);
+      }
+      return medidas.get(el);
+    }
+    window.__tres = { heroLen: () => 0, arriba: (el) => medida(el)[1], registrar: (els) => { els.forEach((e) => extra.add(e)); medir(); } };
+
+    const ir = (el, comportamiento) => scrollTo({ top: Math.max(0, medida(el)[1] - 96), behavior: comportamiento || "smooth" });
+    document.addEventListener("click", (e) => {
+      const a = e.target.closest('a[href^="#"]');
+      if (!a) return;
+      const id = decodeURIComponent(a.getAttribute("href").slice(1));
+      const el = id && document.getElementById(id);
+      if (!el || !hoja.contains(el)) return;
+      e.preventDefault();
+      history.pushState(null, "", "#" + id);
+      ir(el);
+    });
+    hoja.addEventListener("focusin", (e) => {
+      const yEl = medida(e.target)[1];
+      if (yEl < scrollY + 90 || yEl > scrollY + vh - 120) scrollTo({ top: yEl - vh * 0.4, behavior: "instant" });
+    });
+    new ResizeObserver(() => { medir(); pedir(); }).observe(hoja);
+
+    function fotograma() {
+      const centro = scrollY + vh / 2;
+      const leerI = movil ? 78 : 68, leerK = movil ? 0.9 : 0.74;
+      let dist = (vh * s) / (2 * Math.tan(fov / 2) * leerK);
+      let incl = leerI, rumbo = -4, tx = 0;
+      let a = 0, signo = 1;
+      zonasEl.forEach((el, n) => {
+        const r = medidas.get(el); if (!r) return;
+        const x = Math.abs(centro - r[1]) / (vh * 0.55);
+        if (x < 1) { const b = (1 - x * x) ** 2; if (b > a) { a = b; signo = n % 2 ? 1 : -1; } }
+        if (PROYECTOS.has(el.dataset.forma)) {
+          const q = (centro - r[1]) / r[3];
+          if (q > 0 && q < 1) { const b = Math.sin(Math.PI * q); dist *= 1 - 0.07 * b; incl += 5 * b; }
+        }
+      });
+      const fuerte = movil ? 0.5 : 1;
+      incl -= a * 30 * fuerte; rumbo += a * 28 * signo * fuerte; dist *= 1 + a * 0.55 * fuerte; tx += a * signo * 0.12 * anchoKm * fuerte;
+
+      const zonas = zonasEl.map((el) => { const r = medidas.get(el) || [0, 0, 0, 0]; return [(r[0] - vw / 2) * s, r[1] * s, (r[0] + r[2] - vw / 2) * s, (r[1] + r[3]) * s, el.dataset.forma, 70 * s]; });
+      const bloques = [];
+      for (const el of bloquesEl) {
+        if (bloques.length >= MAX_BLOQUES) break;
+        const r = medidas.get(el); if (!r || r[2] < 2 || r[3] < 2) continue;
+        if (r[1] > centro + vh * 1.6 || r[1] + r[3] < centro - vh * 2.6) continue;
+        const e = el.__e ?? 1;
+        if (e < 0.02) continue;
+        const q = 1 - e, w = r[2], h = r[3];
+        const [iz, de, ar, ab] = el.__medio ? [q * 0.42 * w, q * 0.42 * w, q * 0.22 * h, q * 0.76 * h] : [q * 0.32 * w, q * 0.32 * w, q * 0.5 * h, q * 0.5 * h];
+        bloques.push({ r: [(r[0] + iz - 6 - vw / 2) * s, (r[1] + ar - 6) * s, (r[0] + w - de + 6 - vw / 2) * s, (r[1] + h - ab + 6) * s], h: 0, ocultar: 1 });
+      }
+      return {
+        obj: [tx, 0, centro * s, dist, incl, rumbo],
+        zonas, titulos: [], tA: [], bloques,
+        margen: (movil ? [36, 44] : [110, 56]).map((v) => v * s),
+        rojaA: 0,
+        malla: (cam) => {
+          const fondo = 4.6 * vh * s, paso = fondo / N_PERFILES;
+          return { cx: 0, cz: Math.round((cam[2] - 1.1 * vh * s) / paso) * paso, ancho: Math.max(2.8 * anchoKm, fondo * (movil ? 0.6 : 1)), fondo, paso };
+        },
+        anchoHoja: anchoKm, escH: Math.min(1, anchoKm / 48),
+        // cada pieza de la hoja con la matriz de la cámara
+        despues: (vp) => {
+          const A = mult([vw / 2, 0, 0, 0, 0, -vh / 2, 0, 0, 0, 0, 1e-4, 0, vw / 2, vh / 2, 0, 1], vp);
+          for (const el of piezas) {
+            const r = medidas.get(el); if (!r) continue;
+            const [x, yy, w, h] = r;
+            if (yy > centro + vh * 2.2 || yy + h < centro - vh * 3) { el.style.visibility = "hidden"; continue; }
+            const M = mult(A, [s, 0, 0, 0, 0, 0, s, 0, 0, s, 0, 0, (x - vw / 2) * s, 0, yy * s, 1]);
+            const wMin = Math.min(M[15], M[3] * w + M[15], M[7] * h + M[15], M[3] * w + M[7] * h + M[15]);
+            if (wMin < 1) { el.style.visibility = "hidden"; continue; }
+            for (let c = 0; c < 4; c++) { M[c * 4] -= x * M[c * 4 + 3]; M[c * 4 + 1] -= yy * M[c * 4 + 3]; }
+            el.style.visibility = "";
+            el.style.transform = "matrix3d(" + M.map((v) => +v.toFixed(7)).join(",") + ")";
+          }
+        },
+      };
+    }
+    addEventListener("load", () => {
+      medir();
+      const el = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      if (el && hoja.contains(el)) ir(el, "instant");
+      pedir();
+    });
+    return { medir, fotograma };
   }
-  // sitio.js lee de aquí dónde está cada bloque en la hoja
-  if (tres) {
-    window.__tres = {
-      heroLen: () => heroLen,
-      arriba: (el) => heroLen + medida(el)[1],
-      registrar: (els) => { els.forEach((e) => extra.add(e)); medir(); },
+
+  // =====================================================================================
+  // MODO QUIETO: movimiento reducido; un solo fotograma detrás de la página normal
+  // =====================================================================================
+  function directorQuieto() {
+    return {
+      medir() {},
+      fotograma() {
+        const zonas = portada ? [[-25, -37.25, 25, -8.75, "relieve", 3]] : [[-60, -95, 60, 25, document.querySelector("[data-forma]")?.dataset.forma || "flujo", 2]];
+        return {
+          obj: portada ? [2, 1.8 * EXAG * 0.5, -15, 31 * (movil ? 1.15 : 1), 21, -12] : [0, 0, -15, 34, 40, -8],
+          zonas, titulos: [], tA: [], bloques: [], margen: [1, 1], rojaA: 1,
+          malla: (cam) => { const fondo = 150, paso = fondo / N_PERFILES; return { cx: 0, cz: Math.round((cam[2] - 50) / paso) * paso, ancho: 130, fondo, paso }; },
+          anchoHoja: 48, escH: 1, despues() {},
+        };
+      },
     };
   }
 
@@ -402,134 +904,64 @@
   function pedir() { if (!enCurso && !document.hidden) { enCurso = true; requestAnimationFrame(bucle); } }
   document.addEventListener("visibilitychange", pedir);
   addEventListener("scroll", pedir, { passive: true });
-  addEventListener("resize", () => { medir(); pedir(); });
 
   const PAPEL = [0.933, 0.941, 0.922], TINTA = [0.106, 0.129, 0.118], ROJO = [0.812, 0.165, 0.122];
-  const suave = (t) => t * t * (3 - 2 * t);
-  const limitar = (t) => Math.min(1, Math.max(0, t));
-  const mezclar = (a, b, t) => a + (b - a) * t;
-  // cámara: [objetivo x, altura del objetivo, distancia, inclinación, rumbo]
-  const est = { z: null, c: null, px: 0, py: 0 };
+  const est = { c: null, px: 0, py: 0 };
+
+  tamLienzo();
+  const director = modo === "mapa" ? directorMapa() : modo === "hoja" ? directorHoja() : directorQuieto();
+  director.medir();
+  addEventListener("resize", () => { tamLienzo(); director.medir(); pedir(); });
 
   function bucle(ahora) {
     enCurso = false;
     if (document.hidden) return;
     const seg = (ahora - t0) / 1000;
-    const subir = reducir ? 1 : tAlturas < 0 ? 0 : Math.min(1, Math.max(0, ((ahora - tAlturas) / 1000 - 0.1) / 3.4));
-    const y = tres ? scrollY : 0;
+    const subir = reducir ? 1 : tAlturas < 0 ? 0 : limitar(((ahora - tAlturas) / 1000 - 0.1) / 3.4);
+    const esc = director.fotograma(seg);
 
-    // dónde mira la cámara: el centro de la pantalla en la hoja
-    const centro = y - heroLen + vh / 2;
-    const zObj = centro * s;
-    est.z = est.z === null || reducir ? zObj : est.z + (zObj - est.z) * 0.32;
-
-    // de las montañas (portada) a leer encima de la hoja
-    const t = !tres ? (portada ? 0 : 1) : heroLen ? suave(limitar(y / (heroLen * 0.95))) : 1;
-    const leerI = movil ? 78 : 68, leerK = movil ? 0.9 : 0.74;
-    const dLeer = (vh * s) / (2 * Math.tan(fov / 2) * leerK);
-    const dHero = 31 * (movil ? 1.15 : 1);
-    let tx = mezclar(2, 0, t), ty = mezclar(1.8 * EXAG * 0.5, 0, t);
-    let dist = Math.exp(mezclar(Math.log(dHero), Math.log(dLeer), t));
-    let incl = mezclar(21, leerI, t), rumbo = mezclar(-12, -4, t);
-
-    if (tres) {
-      // al cruzar de una parada a otra la cámara se levanta, gira y se aleja; dentro de un proyecto se acerca
-      let a = 0, signo = 1;
-      paradasEl.forEach((el, n) => {
-        const r = medidas.get(el); if (!r) return;
-        const x = Math.abs(centro - r[1]) / (vh * 0.55);
-        if (x < 1) { const b = (1 - x * x) ** 2; if (b > a) { a = b; signo = n % 2 ? 1 : -1; } }
-        if (PROYECTOS.has(el.dataset.forma)) {
-          const q = (centro - r[1]) / r[3];
-          if (q > 0 && q < 1) { const b = Math.sin(Math.PI * q); dist *= 1 - 0.07 * b * t; incl += 5 * b * t; }
-        }
-      });
-      a *= t;
-      const fuerte = movil ? 0.5 : 1;
-      incl -= a * 30 * fuerte; rumbo += a * 28 * signo * fuerte; dist *= 1 + a * 0.55 * fuerte; tx += a * signo * 0.12 * anchoKm * fuerte;
-      // el puntero inclina un poco el mundo
+    // la cámara sigue al director con algo de inercia; el puntero inclina un poco el mundo
+    const obj = esc.obj.slice();
+    if (modo !== "quieto") {
       est.px += ((pNdc ? pNdc[0] : 0) - est.px) * 0.05;
       est.py += ((pNdc ? pNdc[1] : 0) - est.py) * 0.05;
-      rumbo += est.px * 4 + (reducir ? 0 : Math.sin(seg * 0.12) * 1.5); incl -= est.py * 3;
+      obj[5] += est.px * 4 + Math.sin(seg * 0.12) * 1.5;
+      obj[4] -= est.py * 3;
     }
-    // entrada al cargar, solo en la portada
-    const entrada = reducir ? 0 : Math.pow(1 - Math.min(seg / 4.2, 1), 3) * (1 - t);
-    rumbo += -entrada * 40 + (1 - t) * (reducir ? 0 : Math.sin(seg * 0.09) * 10 + seg * 0.8);
-    incl += entrada * 14; dist *= 1 + entrada * 0.35;
-
-    const obj = [tx, ty, dist, incl, rumbo];
+    // entrada al cargar y deriva lenta mientras se mira la portada
+    if (portada && !reducir) {
+      const enPortada = 1 - limitar(scrollY / (vh * 0.8));
+      const entrada = Math.pow(1 - Math.min(seg / 4.2, 1), 3) * enPortada;
+      obj[5] += -entrada * 40 + enPortada * Math.sin(seg * 0.09) * 10;
+      obj[4] += entrada * 14; obj[3] *= 1 + entrada * 0.35;
+    }
     let quieto = true;
     if (!est.c || reducir) est.c = obj.slice();
-    else for (let n = 0; n < 5; n++) { const d = obj[n] - est.c[n]; est.c[n] += d * 0.09; if (Math.abs(d) > 1e-3) quieto = false; }
-    if (Math.abs(zObj - est.z) > 1e-3) quieto = false;
+    else for (let n = 0; n < 6; n++) { const d = obj[n] - est.c[n]; est.c[n] += d * (n === 2 && modo === "hoja" ? 0.32 : 0.14); if (Math.abs(d) > 1e-3) quieto = false; }
 
-    const [cx, cy, cd, ci, cr] = est.c;
+    const [cx, cy, czO, cd, ci, cr] = est.c;
     const rr = cr * Math.PI / 180, ii = Math.min(86, ci) * Math.PI / 180;
-    const mira = [cx, cy, est.z];
+    const mira = [cx, cy, czO];
     const ojo = [mira[0] + Math.sin(rr) * Math.cos(ii) * cd, mira[1] + Math.sin(ii) * cd, mira[2] + Math.cos(rr) * Math.cos(ii) * cd];
     const cam = mirar(ojo, mira);
-    const vp = mult(perspectiva(fov, vw / vh, 0.3, 600), cam.m);
+    const vp = mult(perspectiva(fov, vw / vh, 0.8, 700), cam.m);
     const niebla = cd * 1.7 + 30;
+    const malla = esc.malla(mira);
 
-    // ---- la hoja: cada pieza se coloca en el suelo con la misma cámara ----
-    if (tres) {
-      const A = mult([vw / 2, 0, 0, 0, 0, -vh / 2, 0, 0, 0, 0, 1e-4, 0, vw / 2, vh / 2, 0, 1], vp);
-      for (const el of piezas) {
-        const r = medidas.get(el); if (!r) continue;
-        const [x, yy, w, h] = r;
-        if (yy > centro + vh * 2.2 || yy + h < centro - vh * 3) { el.style.visibility = "hidden"; continue; }
-        const M = mult(A, [s, 0, 0, 0, 0, 0, s, 0, 0, s, 0, 0, (x - vw / 2) * s, 0, yy * s, 1]);
-        const wMin = Math.min(M[15], M[3] * w + M[15], M[7] * h + M[15], M[3] * w + M[7] * h + M[15]);
-        if (wMin < 1) { el.style.visibility = "hidden"; continue; }
-        for (let c = 0; c < 4; c++) { M[c * 4] -= x * M[c * 4 + 3]; M[c * 4 + 1] -= yy * M[c * 4 + 3]; }
-        el.style.visibility = "";
-        el.style.transform = "matrix3d(" + M.map((v) => +v.toFixed(7)).join(",") + ")";
-      }
-    }
-
-    // ---- paradas: qué forma tiene el terreno en cada zona ----
+    // zonas del terreno, títulos y bloques
     const pr = new Float32Array(MAX_PARADAS * 4), pp = new Float32Array(MAX_PARADAS * 4);
-    let np = 0;
-    const parada = (rect, forma, margen) => {
-      if (np >= MAX_PARADAS) return;
-      const e = ESTILO[forma];
-      pr.set(rect, np * 4); pp.set([FORMAS.indexOf(forma), e[0], e[1], margen], np * 4); np++;
-    };
-    // las montañas quedan al norte de la hoja, donde mira la cámara al cargar
-    if (portada) parada([-25, -37.25, 25, -8.75], "relieve", 3);
-    if (tres) {
-      for (const el of paradasEl) {
-        if (el === portada) continue;
-        const r = medidas.get(el); if (!r) continue;
-        parada([(r[0] - vw / 2) * s, r[1] * s, (r[0] + r[2] - vw / 2) * s, (r[1] + r[3]) * s], el.dataset.forma, 70 * s);
-      }
-    } else if (!portada) {
-      parada([-60, est.z - 80, 60, est.z + 40], document.querySelector("[data-forma]")?.dataset.forma || "flujo", 2);
+    const np = Math.min(MAX_PARADAS, esc.zonas.length);
+    for (let n = 0; n < np; n++) {
+      const [x0, z0, x1, z1, forma, mg] = esc.zonas[n];
+      const e = ESTILO[forma] || ESTILO.flujo;
+      pr.set([x0, z0, x1, z1], n * 4); pp.set([FORMAS.indexOf(forma), e[0], e[1], mg], n * 4);
     }
-
-    // ---- bloques visibles: el relieve se aparta y se hunde a su alrededor ----
-    const bloques = new Float32Array(MAX_BLOQUES * 4);
-    let nb = 0;
-    if (tres) {
-      for (const el of bloquesEl) {
-        if (nb >= MAX_BLOQUES) break;
-        const r = medidas.get(el); if (!r || r[2] < 2 || r[3] < 2) continue;
-        if (r[1] > centro + vh * 1.6 || r[1] + r[3] < centro - vh * 2.6) continue;
-        const e = el.__e ?? 1;
-        if (e < 0.02) continue;
-        const q = 1 - e, w = r[2], h = r[3];
-        const [iz, de, ar, ab] = el.__medio ? [q * 0.42 * w, q * 0.42 * w, q * 0.22 * h, q * 0.76 * h] : [q * 0.32 * w, q * 0.32 * w, q * 0.5 * h, q * 0.5 * h];
-        bloques.set([(r[0] + iz - 6 - vw / 2) * s, (r[1] + ar - 6) * s, (r[0] + w - de + 6 - vw / 2) * s, (r[1] + h - ab + 6) * s], nb * 4);
-        nb++;
-      }
-    }
-    const margen = (movil ? [36, 44] : [110, 56]).map((v) => v * s);
-
-    // ---- malla que sigue a la cámara, con las líneas fijas al mundo ----
-    const fondo = 4.6 * vh * s;
-    const paso = fondo / N_PERFILES;
-    const cz = Math.round((est.z - 1.1 * vh * s) / paso) * paso;
-    const anchoMalla = Math.max(2.8 * anchoKm, fondo * (movil ? 0.6 : 1));
+    const tr = new Float32Array(MAX_TITULOS * 4), ta = new Float32Array(MAX_TITULOS);
+    const nt = Math.min(MAX_TITULOS, esc.titulos.length);
+    for (let n = 0; n < nt; n++) { tr.set(esc.titulos[n], n * 4); ta[n] = esc.tA[n]; }
+    const bl = new Float32Array(MAX_BLOQUES * 4), bh = new Float32Array(MAX_BLOQUES * 2);
+    const nb = Math.min(MAX_BLOQUES, esc.bloques.length);
+    for (let n = 0; n < nb; n++) { bl.set(esc.bloques[n].r, n * 4); bh.set([esc.bloques[n].h, esc.bloques[n].ocultar], n * 2); }
 
     // puntero sobre el suelo
     let objF = 0;
@@ -547,24 +979,29 @@
 
     const comunes = (P) => {
       gl.uniformMatrix4fv(P.u.uVP, false, vp);
-      gl.uniform4f(P.u.uMalla, 0, cz, anchoMalla, fondo);
+      gl.uniform4f(P.u.uMalla, malla.cx, malla.cz, malla.ancho, malla.fondo);
       gl.uniform1f(P.u.uT, reducir ? 0 : seg);
       gl.uniform1f(P.u.uSubir, subir);
       gl.uniform1f(P.u.uRespira, reducir ? 0 : 1);
-      gl.uniform1f(P.u.uEscH, Math.min(1, anchoKm / 48));
-      gl.uniform1f(P.u.uAnchoHoja, anchoKm);
+      gl.uniform1f(P.u.uEscH, esc.escH);
+      gl.uniform1f(P.u.uAnchoHoja, esc.anchoHoja);
       gl.uniform4fv(P.u.uPR, pr);
       gl.uniform4fv(P.u.uPP, pp);
       gl.uniform1i(P.u.uNP, np);
+      gl.uniform4fv(P.u.uTR, tr);
+      gl.uniform1fv(P.u.uTA, ta);
+      gl.uniform1i(P.u.uNT, nt);
       gl.uniform3f(P.u.uCursor, cursorKm[0], cursorKm[1], fuerza);
       gl.uniform1i(P.u.uAlt, 0);
+      gl.uniform1i(P.u.uTit, 1);
       gl.uniform3fv(P.u.uCam, ojo);
       gl.uniform3fv(P.u.uTinta, TINTA);
       gl.uniform1f(P.u.uNiebla, niebla);
-      gl.uniform4fv(P.u.uB, bloques);
+      gl.uniform4fv(P.u.uB, bl);
+      gl.uniform2fv(P.u.uBH, bh);
       gl.uniform1i(P.u.uNB, nb);
-      gl.uniform2fv(P.u.uMargen, margen);
-      gl.uniform1f(P.u.uLibre, 12 * s);
+      gl.uniform2fv(P.u.uMargen, esc.margen);
+      gl.uniform1f(P.u.uLibre, modo === "hoja" ? 12 * (30 / vh) : 0.3);
     };
 
     gl.useProgram(PM.p);
@@ -579,10 +1016,10 @@
     gl.useProgram(PP.p);
     comunes(PP);
     gl.uniform3fv(PP.u.uRojo, ROJO);
-    gl.uniform1f(PP.u.uPaso, paso);
+    gl.uniform1f(PP.u.uPaso, malla.paso);
     const roja = -37.25 + 28.5 * (reducir ? 0.42 : 0.5 + 0.44 * Math.sin(seg * 0.16));
-    gl.uniform1f(PP.u.uRojaZ, (Math.floor(roja / paso) + 0.5) * paso);
-    gl.uniform1f(PP.u.uRojaA, Math.max(0, (1 - t) * 1.4 - 0.4));
+    gl.uniform1f(PP.u.uRojaZ, (Math.floor(roja / malla.paso) + 0.5) * malla.paso);
+    gl.uniform1f(PP.u.uRojaA, esc.rojaA);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(false);
@@ -592,37 +1029,11 @@
     gl.disable(gl.BLEND);
     gl.bindVertexArray(null);
 
+    esc.despues(vp, ojo, niebla);
     html.classList.add("lineas-listas");
     // con movimiento reducido se pinta una vez; si no, el campo sigue vivo
     if (!reducir || !quieto) pedir();
   }
 
-  // ---------- enlaces internos y foco: la hoja no se desplaza sola, se lleva la cámara ----------
-  if (tres) {
-    const ir = (el, comportamiento) => scrollTo({ top: Math.max(0, heroLen + medida(el)[1] - 96), behavior: comportamiento || "smooth" });
-    document.addEventListener("click", (e) => {
-      const a = e.target.closest('a[href^="#"]');
-      if (!a) return;
-      const id = decodeURIComponent(a.getAttribute("href").slice(1));
-      const el = id && document.getElementById(id);
-      if (!el || !hoja.contains(el)) return;
-      e.preventDefault();
-      history.pushState(null, "", "#" + id);
-      ir(el);
-    });
-    hoja.addEventListener("focusin", (e) => {
-      const yEl = heroLen + medida(e.target)[1];
-      if (yEl < scrollY + 90 || yEl > scrollY + vh - 120) scrollTo({ top: yEl - vh * 0.4, behavior: "instant" });
-    });
-    new ResizeObserver(() => { medir(); pedir(); }).observe(hoja);
-    addEventListener("load", () => {
-      medir();
-      const el = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
-      if (el && hoja.contains(el)) ir(el, "instant");
-      pedir();
-    });
-  }
-
-  medir();
   pedir();
 })();

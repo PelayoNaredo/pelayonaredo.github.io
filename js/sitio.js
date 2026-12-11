@@ -121,7 +121,9 @@
     ];
     const vistos = new Set();
     const bloques = [];
-    for (const [clase, sel] of TIPOS) {
+    // en el mapa el contenido va en burbujas: lo mueve lineas.js
+    const enMapa = document.documentElement.classList.contains("mapa");
+    for (const [clase, sel] of enMapa ? [] : TIPOS) {
       for (const el of $$(sel)) {
         if (vistos.has(el)) continue;
         vistos.add(el);
