@@ -135,6 +135,9 @@
     const portada = $(".portada");
     const textoPortada = $(".portada__texto");
     const medioDe = (el) => el.classList.contains("r-medio");
+    const T = window.__tres;
+    const arribaDe = T ? (el) => T.arriba(el) : (el) => el.getBoundingClientRect().top + scrollY;
+    if (T) T.registrar(bloques.map((b) => b.el));
     const suave = (t) => t * t * (3 - 2 * t);
     const limitar = (t) => Math.min(1, Math.max(0, t));
     let pendiente = false;
@@ -143,7 +146,7 @@
       const vh = innerHeight, y = scrollY;
       const max = document.documentElement.scrollHeight - vh;
       for (const b of bloques) {
-        const arriba = b.el.getBoundingClientRect().top + y;
+        const arriba = arribaDe(b.el);
         const fin = Math.min(arriba - vh * b.fin, max);
         const ini = Math.min(arriba - vh * b.ini, fin - vh * 0.2);
         const e = suave(limitar((y - ini) / (fin - ini)));
@@ -151,7 +154,8 @@
       }
       if (portada && textoPortada) {
         const r = portada.getBoundingClientRect();
-        const hp = limitar(-r.top / Math.max(1, r.height - vh));
+        const hp = T ? limitar(y / Math.max(1, T.heroLen() * 0.7)) : limitar(-r.top / Math.max(1, r.height - vh));
+        if (T) portada.style.visibility = hp > 0.98 ? "hidden" : "";
         portada.style.setProperty("--h", hp.toFixed(3));
         portada.__h = hp;
         textoPortada.__e = limitar(1 - hp * 1.5);

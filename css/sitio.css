@@ -420,3 +420,13 @@ html.recorrido .r-medio { clip-path: inset(calc((1 - var(--e, 1)) * 22% - var(--
 html.recorrido .r-medio img, html.recorrido .r-medio video { scale: calc(1 + (1 - var(--e, 1)) * 0.4); }
 html.recorrido .r-barrido { clip-path: inset(-30px calc((1 - var(--e, 1)) * 100%) -30px -30px); }
 html.recorrido .seccion__cabeza h2.r-texto { translate: 0 calc((1 - var(--e, 1)) * 0.6em); }
+
+/* ---------- la página dentro del gráfico (lineas.js pone html.tres) ---------- */
+/* la hoja es una lámina en el suelo del campo de líneas: cada pieza lleva la matriz de la cámara */
+html.tres .cabecera--fija { position: fixed; left: 0; right: 0; top: 0; z-index: 20; }
+html.tres .hoja { position: fixed; top: 0; left: 0; width: 100%; z-index: 1; }
+html.tres .hoja main .envoltura > *, html.tres .hoja > .pie { transform-origin: 0 0; }
+html.tres .portada { position: fixed; top: 58px; left: 0; right: 0; height: auto; z-index: 2; pointer-events: none; }
+html.tres .portada__escena { position: relative; top: auto; height: calc(100svh - 58px); }
+html.tres .portada__texto, html.tres .portada__bajar { pointer-events: auto; }
+html.midiendo .hoja, html.midiendo .hoja * { transform: none !important; translate: none !important; }
