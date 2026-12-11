@@ -128,12 +128,15 @@
       vec2 uv = (P - r.xy) / (r.zw - r.xy);
       float v = texture(uTit, vec2(uv.x, (float(i) + 0.04 + uv.y * 0.92) / ${MAX_TITULOS}.0)).r;
       // las letras suben del suelo con una onda que las recorre
+      // se escriben de izquierda a derecha: cada letra sube un poco después que la anterior
+      float sube = clamp((uTA[i] - 0.28) / 0.72, 0.0, 1.0);
+      float ta = 0.28 + 0.72 * smoothstep(uv.x * 0.45, uv.x * 0.45 + 0.55, sube);
       float ola = 0.9 + 0.1 * sin(uv.x * 9.0 - uT * 1.6);
       float letra = smoothstep(0.08, 0.5, v);
-      h = mix(h, 0.12, uTA[i] * 0.85) + uTA[i] * v * 0.62 * ola;
-      curv = max(curv, uTA[i] * letra);
+      h = mix(h, 0.12, ta * 0.85) + ta * v * 0.62 * ola;
+      curv = max(curv, ta * letra);
       // las letras en tinta llena; el suelo de alrededor se aclara para que se lean
-      tono = mix(tono, mix(0.16, 1.0, letra), uTA[i]);
+      tono = mix(tono, mix(0.16, 1.0, letra), ta);
     }
     h += uRespira * 0.03 * uEscH * sin(q0.x * 46.0 - uT * 1.3 + q0.y * 23.0) * sin(uT * 0.4 + q0.y * 5.0);
     float dc = distance(P, uCursor.xy) / max(uEscH, 0.3);
@@ -405,7 +408,8 @@
   };
 
   function tamLienzo() {
-    vw = innerWidth; vh = innerHeight;
+    // el ancho útil (sin la barra de desplazamiento, si la hay): el lienzo, el SVG y las burbujas lo comparten
+    vw = document.documentElement.clientWidth || innerWidth; vh = innerHeight;
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     const maxPx = movil ? 1.8e6 : 4.2e6;
     if (vw * vh * dpr * dpr > maxPx) dpr = Math.sqrt(maxPx / (vw * vh));
@@ -422,20 +426,23 @@
   // =====================================================================================
   function directorMapa() {
     const main = hoja.querySelector("main");
+    const NS = "http://www.w3.org/2000/svg";
+    // capa de dibujo encima del lienzo: decorativa (la navegación accesible es la de la cabecera)
     const capa = document.createElement("div");
     capa.className = "mapa-capa";
-    const NS = "http://www.w3.org/2000/svg";
+    capa.setAttribute("aria-hidden", "true");
     const svg = document.createElementNS(NS, "svg");
     capa.appendChild(svg);
     document.body.appendChild(capa);
     const nuevo = (tag, attrs, padre = svg) => { const e = document.createElementNS(NS, tag); for (const a in attrs) e.setAttribute(a, attrs[a]); padre.appendChild(e); return e; };
+    const gSuelo = nuevo("g", {});
     const gRuta = nuevo("polyline", { class: "mapa-ruta" });
-    const gConectores = nuevo("g", { "aria-hidden": "true" });
+    const gConectores = nuevo("g", {});
     const gPines = nuevo("g", {});
     const porId = new Map();
 
-    // una burbuja: el elemento (o varios, envueltos) pasa a flotar; su contenido se desplaza por dentro
-    // (cada bloque conserva su propio maquetado: se envuelve entero; un <li> no, para no sacarlo de su lista)
+    // una burbuja: el bloque (o varios, envueltos) pasa a flotar; su contenido se desplaza por dentro.
+    // Cada bloque conserva su maquetado porque se envuelve entero; un <li> no, para no sacarlo de su lista.
     function burbuja(els, modoB) {
       const lista = [].concat(els);
       const dentro = document.createElement("div");
@@ -448,35 +455,41 @@
         el = document.createElement("div");
         lista[0].before(el);
         lista.forEach((e) => dentro.appendChild(e));
-        if (lista[0].id) porId.set(lista[0].id, null);
         el.dataset.de = lista[0].id || "";
       }
       el.appendChild(dentro);
-      el.classList.add("burbuja", "burbuja--" + modoB);
-      const linea = modoB === "pie" || modoB === "nota" ? null : nuevo("line", { class: "mapa-conector" }, gConectores);
-      return { el, dentro, modo: modoB, linea, w: 0, h: 0, sobra: 0, a: -1 };
+      el.classList.add("burbuja", "burbuja--" + modoB, "dormida");
+      let linea = null, punta = null;
+      if (modoB !== "pie" && modoB !== "nota") {
+        linea = nuevo("path", { class: "mapa-conector" }, gConectores);
+        punta = nuevo("circle", { class: "mapa-punta", r: 3 }, gConectores);
+      }
+      return { el, dentro, modo: modoB, linea, punta, w: 0, h: 0, util: 0, sobra: 0, a: -1, baja: -1, esc: 1 };
     }
 
     // ---- recorrido: se construye una vez a partir del documento ----
     const paradas = [{ tipo: "portada", burbujas: [] }];
-    const zonas = [[-25, -37.25, 25, -8.75, "relieve", 3]];     // [x0, z0, x1, z1, forma, margen]
+    const zonas = [[-25, -37.25, 25, -8.75, "relieve", 3]];     // [x0, z0, x1, z1, forma, margen, parada que la realza]
     const titulos = [];        // { texto, z, parada }
     const marcas = [];         // { x, z, alto, nombre, parada }
+    const secciones = [];      // { id, nombre, parada }
     let z = -82, lado = 1;
     const etiqueta = (el) => (el.querySelector(".proyecto__nombre, h3")?.textContent || "").trim();
 
     for (const sec of main.querySelectorAll(":scope > section.seccion")) {
       const zIni = z, idxZona = zonas.length;
       const h2 = sec.querySelector(".titulo-seccion");
+      const nombre = (h2?.textContent || "").trim();
       const intro = sec.querySelector(".seccion__cabeza .entradilla");
-      if (titulos.length < MAX_TITULOS) titulos.push({ texto: (h2?.textContent || "").trim().toUpperCase(), z, parada: paradas.length });
+      if (titulos.length < MAX_TITULOS) titulos.push({ texto: nombre.toUpperCase(), z, parada: paradas.length });
+      secciones.push({ id: sec.id, nombre, parada: paradas.length });
       paradas.push({ tipo: "titulo", id: sec.id, z, titulo: titulos.length - 1, burbujas: intro ? [burbuja(intro, "pie")] : [] });
       z -= 34;
-      const punto = (x, nombre, forma, ancho) => {
+      const punto = (x, nombreP, forma, ancho) => {
         const p = { tipo: "punto", z, lado, ancho, burbujas: [] };
-        const mk = { x, z, alto: 0.3, nombre, parada: paradas.length };
+        const mk = { x, z, alto: 0.3, nombre: nombreP, parada: paradas.length };
         marcas.push(mk); p.marca = mk;
-        if (forma) zonas.push([x - 22, z - 15, x + 22, z + 15, forma, 4]);
+        if (forma) zonas.push([x - 22, z - 15, x + 22, z + 15, forma, 4, paradas.length]);
         paradas.push(p);
         z -= 34; lado = -lado;
         return p;
@@ -492,9 +505,9 @@
           // un hito en cada peldaño de la escalera
           const lis = [...it.children];
           const p = { tipo: "hitos", z, burbujas: [], marcas: [] };
-          zonas.push([-26, z - 9, 26, z + 9, "escalera", 3]);
+          zonas.push([-26, z - 9, 26, z + 9, "escalera", 3, paradas.length]);
           lis.forEach((li, n) => {
-            const mk = { x: -26 + (52 * (n + 0.5)) / lis.length, z, alto: 0.15 + n * 0.36, nombre: "", parada: paradas.length };
+            const mk = { x: -26 + (52 * (n + 0.5)) / lis.length, z, alto: 0.15 + n * 0.36, nombre: "", parada: paradas.length, hito: n };
             marcas.push(mk); p.marcas.push(mk);
             if (!movil) { const b = burbuja(li, "mini"); b.marca = mk; p.burbujas.push(b); }
           });
@@ -507,8 +520,8 @@
           p.burbujas.push(burbuja(pie ? [it, pie] : it, movil ? "abajo" : "ancho"));
         } else {
           const ancho = it.matches(".contacto, .anteriores");
-          const nombre = it.classList.contains("anteriores") ? "Antes" : it.classList.contains("herramientas") ? "Herramientas" : it.classList.contains("contacto") ? "Contacto" : "";
-          const p = punto(ancho ? 0 : -lado * 7, nombre, null, ancho);
+          const nombreP = it.classList.contains("anteriores") ? "Antes" : it.classList.contains("herramientas") ? "Herramientas" : it.classList.contains("contacto") ? "Contacto" : "";
+          const p = punto(ancho ? 0 : -lado * 7, nombreP, null, ancho);
           p.burbujas.push(burbuja(it, movil ? "abajo" : ancho ? "ancho" : "lado"));
         }
       }
@@ -519,26 +532,49 @@
     const pie = hoja.querySelector(":scope > .pie");
     if (pie) paradas[paradas.length - 1].burbujas.push(burbuja(pie, "nota"));
     zonas.splice(MAX_PARADAS);
+    paradas.forEach((p, n) => { p.n = n; p.burbujas.forEach((b) => { b.parada = p; }); });
+    const burbujas = paradas.flatMap((p) => p.burbujas);
+    // la sección a la que pertenece cada parada
+    paradas.forEach((p) => { p.seccion = secciones.filter((s) => s.parada <= p.n).pop() || null; });
 
     const fuentes = document.fonts ? document.fonts.load("800 250px Archivo") : Promise.resolve();
     fuentes.catch(() => {}).then(() => pintarTitulos(titulos.map((t) => t.texto)));
 
-    // pines: palo, cabeza, onda y etiqueta
+    // pines: anillo en el suelo, ondas, palo, cabeza y etiqueta
     for (const mk of marcas) {
-      mk.g = nuevo("g", { class: "mapa-pin" }, gPines);
+      mk.anillo = nuevo("ellipse", { class: "mapa-anillo" }, gSuelo);
+      mk.ondas = [0, 1].map(() => nuevo("ellipse", { class: "mapa-onda" }, gSuelo));
+      mk.g = nuevo("g", { class: "mapa-pin" + (mk.nombre ? " con-nombre" : "") }, gPines);
       mk.palo = nuevo("line", {}, mk.g);
-      mk.onda = nuevo("circle", { class: "mapa-onda", r: 0 }, mk.g);
       mk.cabeza = nuevo("circle", { class: "mapa-cabeza", r: 4 }, mk.g);
       if (mk.nombre) {
         mk.texto = nuevo("text", { class: "mapa-etiqueta" }, mk.g);
         mk.texto.textContent = mk.nombre;
-        mk.g.classList.add("con-nombre");
         mk.g.addEventListener("click", () => irA(paradas[mk.parada]));
       }
     }
 
+    // riel del recorrido, al borde derecho: una marca por parada, las secciones con nombre
+    const riel = document.createElement("div");
+    riel.className = "mapa-riel";
+    riel.setAttribute("aria-hidden", "true");
+    riel.innerHTML = '<span class="mapa-riel__linea"></span><span class="mapa-riel__hecho"></span><span class="mapa-riel__cursor"></span>';
+    for (const p of paradas.slice(1)) {
+      const s = secciones.find((x) => x.parada === p.n);
+      const m = document.createElement("span");
+      m.className = "mapa-riel__marca" + (s ? " mapa-riel__marca--seccion" : "");
+      if (s) m.innerHTML = "<b></b>", m.firstChild.textContent = s.nombre;
+      m.addEventListener("click", () => irA(p));
+      riel.appendChild(m);
+      p.rielMarca = m;
+    }
+    document.body.appendChild(riel);
+
+    // enlaces de la cabecera que llevan a una sección de esta página
+    const enlacesCabecera = [...document.querySelectorAll('.cabecera a[href^="#"]')];
+
     // ---- medidas: poses de cámara, tamaños de las burbujas y longitud del recorrido ----
-    let total = 0;
+    let total = 0, midiendo = false;
     const tituloAncho = () => (movil ? 30 : 46);
     // mueve el objetivo para que el punto P salga en (ox, oy) de la pantalla (-1..1)
     function conDesvio(P, d, i, r, ox, oy) {
@@ -552,40 +588,75 @@
       const asp = vw / vh, th = Math.tan(fov / 2);
       if (p.tipo === "portada") return { T: [2, 1.8 * EXAG * 0.5, -15], d: 31 * (movil ? 1.15 : 1), i: 21, r: -12 };
       if (p.tipo === "titulo") {
-        const d = Math.max(24, (tituloAncho() * 0.58) / (th * asp));
-        return conDesvio([0, 0.6, p.z], d, 62, p.titulo % 2 ? 5 : -5, 0, movil ? 0.22 : 0.14);
+        const d = Math.max(movil ? 14 : 22, (tituloAncho() * (movil ? 0.5 : 0.6)) / (th * asp));
+        return conDesvio([0, 0.6, p.z], d, movil ? 58 : 62, p.titulo % 2 ? 3 : -3, 0, movil ? 0.1 : 0.06);
       }
+      const oyPin = p.yPin ? 1 - (2 * p.yPin) / vh : 0;
       if (p.tipo === "hitos") {
         const d = Math.max(26, (54 * 0.56) / (th * asp));
-        return conDesvio([0, 0.6, p.z], d, 44, 0, 0, movil ? 0.45 : -0.12);
+        return conDesvio([0, 0.6, p.z], d, 44, 0, 0, movil ? oyPin : -0.3);
       }
       const P = [p.marca.x, p.marca.alto * EXAG, p.z];
-      if (movil) return conDesvio(P, 28, 46, p.lado * 12, 0, 0.55);
-      if (p.ancho) return conDesvio(P, 30, 50, p.lado * 8, 0, 0.74);
+      if (movil) return conDesvio(P, 28, 46, p.lado * 12, 0, oyPin);
+      if (p.ancho) return conDesvio(P, 30, 50, p.lado * 8, 0, oyPin);
       return conDesvio(P, 28, 40, p.lado * 20, -p.lado * 0.5, 0);
     }
-    function medirBurbuja(b) {
+    // CIMA: cabecera y sitio para el pin encima de las burbujas que van abajo
+    const CABECERA = 64, SITIO_PIN = movil ? 96 : 104;
+    function medirBurbuja(b, reserva = 0) {
       const M = Math.max(20, vw * 0.035);
       let w, maxH;
-      if (b.modo === "lado") { w = Math.min(620, vw * 0.44); maxH = vh - 130; }
-      else if (b.modo === "ancho") { w = Math.min(1000, vw - 2 * M); maxH = vh * 0.62; }
+      if (b.modo === "lado") { w = Math.min(640, vw * 0.46); maxH = vh - 130; }
+      else if (b.modo === "ancho") { w = Math.min(1000, vw - 2 * M); maxH = Math.min(vh * 0.7, vh - CABECERA - SITIO_PIN - 24 - reserva); }
       else if (b.modo === "pie") { w = Math.min(560, vw - 2 * M); maxH = vh * 0.3; }
       else if (b.modo === "nota") { w = Math.min(900, vw - 2 * M); maxH = 120; }
       else if (b.modo === "mini") { w = Math.min(210, vw / 6.2); maxH = 260; }
-      else { w = vw - 20; maxH = vh * 0.58; }
+      else { w = vw - 20; maxH = Math.min(vh * 0.6, vh - CABECERA - SITIO_PIN - 12 - reserva); }
       b.el.style.width = w + "px";
       b.el.style.maxHeight = maxH + "px";
       b.el.style.transform = "none";
       b.dentro.style.transform = "none";
       b.w = w; b.h = b.el.offsetHeight;
       const cs = getComputedStyle(b.el);
-      b.sobra = Math.max(0, b.dentro.scrollHeight - (b.el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)));
+      b.util = b.el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      b.sobra = Math.max(0, Math.ceil(b.dentro.scrollHeight - b.util));
+      // si sólo sobra un poco, la burbuja crece en vez de obligar a desplazarse dentro
+      if (b.sobra > 0 && b.sobra <= 64 && b.modo !== "ancho" && b.modo !== "abajo") {
+        b.el.style.maxHeight = maxH + b.sobra + 2 + "px";
+        b.h = b.el.offsetHeight;
+        b.util += b.sobra + 2;
+        b.sobra = 0;
+      }
+      b.a = -1; b.baja = -1;
+      // sitio de reposo (sin el flotar); las mini dependen de su pin y se colocan al dibujar
+      b.fx = b.modo === "lado" ? null : b.modo === "abajo" ? 10 : (vw - w) / 2;
+      b.fy = b.modo === "lado" ? Math.max(72, (vh - b.h) / 2 + 10)
+        : b.modo === "ancho" ? vh - b.h - 24 - reserva
+        : b.modo === "pie" ? (movil ? Math.min(vh * 0.62, vh - b.h - 24) : vh - b.h - 56)
+        : b.modo === "nota" ? vh - b.h - 6
+        : b.modo === "abajo" ? vh - b.h - 12 - reserva : 0;
+    }
+    // dónde está el lector: parada y fracción recorrida de ella (para no perderlo al medir de nuevo)
+    function donde() {
+      const y = scrollY;
+      let n = 0;
+      while (n + 1 < paradas.length && paradas[n + 1].inicio <= y) n++;
+      const p = paradas[n], largo = p.vuelo + p.estancia;
+      return { n, q: largo ? limitar((y - p.inicio) / largo) : 0 };
     }
     function medir() {
+      const antes = total ? donde() : null;
+      midiendo = true;
       total = 0;
       paradas.forEach((p, n) => {
+        // la nota primero: las demás burbujas le dejan sitio debajo
+        const nota = p.burbujas.find((b) => b.modo === "nota");
+        if (nota) medirBurbuja(nota);
+        p.burbujas.forEach((b) => { if (b !== nota) medirBurbuja(b, nota ? nota.h + 10 : 0); });
+        // con la burbuja abajo, el pin se planta en el hueco que queda encima de ella
+        const abajo = p.burbujas.find((b) => b.modo === "ancho" || b.modo === "abajo");
+        p.yPin = abajo ? Math.max(CABECERA + SITIO_PIN * 0.7, abajo.fy - 34) : null;
         p.pose = pose(p);
-        p.burbujas.forEach(medirBurbuja);
         const sobra = Math.max(0, ...p.burbujas.map((b) => b.sobra));
         p.vuelo = n === 0 ? 0 : (p.tipo === "titulo" ? 0.85 : 0.75) * vh;
         p.estancia = (p.tipo === "portada" ? 0.35 : p.tipo === "hitos" ? 0.7 : 0.45) * vh + sobra + (n === paradas.length - 1 ? 0.15 * vh : 0);
@@ -593,12 +664,33 @@
         total += p.vuelo + p.estancia;
       });
       document.body.style.height = Math.round(total + vh) + "px";
+      paradas.slice(1).forEach((p) => { p.rielMarca.style.setProperty("--pos", ((p.inicio + p.vuelo) / total).toFixed(5)); });
+      if (antes && antes.n > 0) {
+        const p = paradas[antes.n];
+        scrollTo({ top: p.inicio + antes.q * (p.vuelo + p.estancia), behavior: "instant" });
+      }
+      midiendo = false;
     }
-    function irA(p, comportamiento) { scrollTo({ top: p.inicio + p.vuelo + 2, behavior: comportamiento || "smooth" }); }
+    function irA(p, comportamiento, extra = 0) {
+      scrollTo({ top: p.inicio + p.vuelo + (extra ? 0.12 * vh + extra : 2), behavior: comportamiento || "smooth" });
+    }
 
-    // enlaces internos, foco y hash: llevan la cámara a su punto
+    // si algo cambia de tamaño dentro de una burbuja (una imagen que llega tarde, una fuente), se mide de nuevo
+    let pendiente = 0;
+    const tamanos = new Map();
+    const ro = new ResizeObserver((entradas) => {
+      if (midiendo) return;
+      let cambia = false;
+      for (const en of entradas) {
+        const h = Math.round(en.contentRect.height);
+        if (tamanos.get(en.target) !== h) { if (tamanos.has(en.target)) cambia = true; tamanos.set(en.target, h); }
+      }
+      if (cambia) { clearTimeout(pendiente); pendiente = setTimeout(() => { medir(); pedir(); }, 120); }
+    });
+    burbujas.forEach((b) => ro.observe(b.dentro));
+
+    // enlaces internos, foco, hash e historial: llevan la cámara a su punto
     paradas.forEach((p) => { if (p.id) porId.set(p.id, p); p.burbujas.forEach((b) => { const id = b.el.id || b.el.dataset.de; if (id) porId.set(id, p); }); });
-    for (const [id, p] of porId) if (!p) porId.delete(id);
     let actual = paradas[0];
     document.addEventListener("click", (e) => {
       const a = e.target.closest('a[href^="#"]');
@@ -607,12 +699,23 @@
       const p = porId.get(id);
       if (!p) return;
       e.preventDefault();
-      history.pushState(null, "", "#" + id);
+      if (location.hash !== "#" + id) history.pushState(null, "", "#" + id);
       irA(p);
     });
+    addEventListener("popstate", () => {
+      const id = decodeURIComponent(location.hash.slice(1));
+      if (porId.has(id)) irA(porId.get(id), "instant");
+      else if (!id) scrollTo({ top: 0, behavior: "instant" });
+    });
+    // con el teclado: la cámara va a la burbuja que recibe el foco y, si hace falta, baja dentro de ella
+    const offsetEn = (el, raiz) => { let y = 0; while (el && el !== raiz) { y += el.offsetTop; el = el.offsetParent; } return y; };
     document.addEventListener("focusin", (e) => {
-      const p = paradas.find((pp) => pp.burbujas.some((b) => b.el.contains(e.target)));
-      if (p && p !== actual) irA(p, "instant");
+      const b = burbujas.find((bb) => bb.el.contains(e.target));
+      if (!b) return;
+      const y = offsetEn(e.target, b.dentro), alto = e.target.offsetHeight || 0;
+      const extra = b.sobra ? limitar((y + alto - b.util + 32) / b.sobra) * b.sobra : 0;
+      if (b.parada === actual && Math.abs(extra - Math.max(0, b.baja)) < 4) return;
+      irA(b.parada, "instant", extra);
     });
 
     function fotograma(seg) {
@@ -623,7 +726,7 @@
       const local = y - p.inicio;
       const f = p.vuelo ? limitar(local / p.vuelo) : 1;
       const estar = Math.max(0, local - p.vuelo);
-      actual = f >= 1 ? p : paradas[n - 1] || p;
+      actual = f >= 0.5 ? p : paradas[n - 1] || p;
 
       // cámara: de la parada anterior a esta, levantándose a mitad de vuelo
       const A = (paradas[n - 1] || p).pose, B = p.pose, e = masSuave(f);
@@ -641,9 +744,21 @@
       };
       const tA = titulos.map((t) => 0.28 + 0.72 * (t.parada === n ? suave(limitar((f - 0.15) / 0.85)) : t.parada === n - 1 ? 1 - suave(limitar(f / 0.7)) : 0));
       const ta = tituloAncho();
+
+      // cabecera y riel: dónde estamos
+      const sec = actual.seccion;
+      for (const a of enlacesCabecera) {
+        const es = !!sec && a.getAttribute("href") === "#" + sec.id;
+        if (a.classList.contains("activo") !== es) { a.classList.toggle("activo", es); if (es) a.setAttribute("aria-current", "location"); else a.removeAttribute("aria-current"); }
+      }
+      const avance = limitar(y / total);
+      riel.style.setProperty("--avance", avance.toFixed(5));
+      riel.classList.toggle("visible", y > vh * 0.25);
+      for (const q of paradas.slice(1)) q.rielMarca.classList.toggle("activa", q === actual || (q.tipo === "titulo" && q.seccion === sec));
+
       return {
         obj: [T[0], T[1], T[2], d, i, r],
-        zonas,
+        zonas: zonas.map((zn) => (zn[6] == null ? zn : [zn[0], zn[1], zn[2], zn[3], zn[4], zn[5], presencia(zn[6])])),
         titulos: titulos.map((t) => [-ta / 2, t.z - ta / 12.8, ta / 2, t.z + ta / 12.8]), tA,
         // los pines son rellanos: las líneas se apartan y se allanan a su alrededor
         bloques: marcas.map((mk) => ({ r: [mk.x - 1.1, mk.z - 1.1, mk.x + 1.1, mk.z + 1.1], h: mk.alto, ocultar: 0 })),
@@ -655,12 +770,23 @@
           return { cx: Math.round(cam[0] / pasoX) * pasoX, cz: Math.round((cam[2] - fondo * 0.34) / paso) * paso, ancho, fondo, paso };
         },
         anchoHoja: 48, escH: 1,
-        despues: (vp, ojo, niebla) => dibujarCapa(vp, ojo, niebla, n, f, estar, presencia, seg),
+        despues: (vp, ojo, niebla) => dibujarCapa(vp, ojo, niebla, n, estar, presencia, seg),
       };
     }
 
+    const at = (el, k, v) => el.setAttribute(k, typeof v === "number" ? v.toFixed(1) : v);
+    // una elipse en el suelo alrededor de P, de R km, vista con la cámara
+    function elipse(el, vp, P, R) {
+      const a = enPantalla(vp, [P[0] - R, P[1], P[2]]), b = enPantalla(vp, [P[0] + R, P[1], P[2]]);
+      const c = enPantalla(vp, [P[0], P[1], P[2] - R]), d = enPantalla(vp, [P[0], P[1], P[2] + R]);
+      if (Math.min(a[2], b[2], c[2], d[2]) < 0.5) return false;
+      at(el, "cx", (a[0] + b[0] + c[0] + d[0]) / 4); at(el, "cy", (a[1] + b[1] + c[1] + d[1]) / 4);
+      at(el, "rx", Math.hypot(b[0] - a[0], b[1] - a[1]) / 2); at(el, "ry", Math.abs(d[1] - c[1]) / 2);
+      return true;
+    }
+
     // pines, conectores y burbujas, colocados con la misma cámara que el terreno
-    function dibujarCapa(vp, ojo, niebla, n, f, estar, presencia, seg) {
+    function dibujarCapa(vp, ojo, niebla, n, estar, presencia, seg) {
       svg.setAttribute("viewBox", `0 0 ${vw} ${vh}`);
       const PALO = movil ? 2.6 : 3.4;
       for (const mk of marcas) {
@@ -668,81 +794,101 @@
         const sa = enPantalla(vp, base), sb = enPantalla(vp, [mk.x, mk.alto * EXAG + PALO, mk.z]);
         mk.pant = sb[2] > 0.5 ? sb : null;
         const lejos = Math.hypot(base[0] - ojo[0], base[1] - ojo[1], base[2] - ojo[2]);
-        const o = sa[2] > 0.5 && sb[2] > 0.5 ? 1 - limitar((lejos - niebla * 0.45) / (niebla * 0.5)) : 0;
-        if (o <= 0.01) { mk.g.style.display = "none"; continue; }
-        mk.g.style.display = "";
+        const o = sa[2] > 0.5 && sb[2] > 0.5 ? 1 - limitar((lejos - niebla * 0.4) / (niebla * 0.45)) : 0;
         const activo = presencia(mk.parada);
+        if (o <= 0.01) {
+          if (mk.visto !== false) { mk.g.style.display = "none"; mk.anillo.style.display = "none"; mk.ondas.forEach((w) => { w.style.display = "none"; }); mk.visto = false; }
+          continue;
+        }
+        if (mk.visto !== true) { mk.g.style.display = ""; mk.anillo.style.display = ""; mk.ondas.forEach((w) => { w.style.display = ""; }); mk.visto = true; }
         mk.g.style.opacity = o.toFixed(3);
         mk.g.classList.toggle("activo", activo > 0.5);
-        mk.palo.setAttribute("x1", sa[0].toFixed(1)); mk.palo.setAttribute("y1", sa[1].toFixed(1));
-        mk.palo.setAttribute("x2", sb[0].toFixed(1)); mk.palo.setAttribute("y2", sb[1].toFixed(1));
-        mk.cabeza.setAttribute("cx", sb[0].toFixed(1)); mk.cabeza.setAttribute("cy", sb[1].toFixed(1));
-        mk.cabeza.setAttribute("r", (4 + 3 * activo).toFixed(2));
-        const fase = (seg * 0.6 + mk.x * 0.01 + 10) % 1;
-        mk.onda.setAttribute("cx", sb[0].toFixed(1)); mk.onda.setAttribute("cy", sb[1].toFixed(1));
-        mk.onda.setAttribute("r", (6 + 22 * fase).toFixed(1));
-        mk.onda.style.opacity = (activo * (1 - fase) * 0.8).toFixed(3);
+        at(mk.palo, "x1", sa[0]); at(mk.palo, "y1", sa[1]); at(mk.palo, "x2", sb[0]); at(mk.palo, "y2", sb[1]);
+        at(mk.cabeza, "cx", sb[0]); at(mk.cabeza, "cy", sb[1]);
+        mk.cabeza.setAttribute("r", (3.5 + 3 * activo).toFixed(2));
+        // el pin se clava en el suelo: un anillo fijo y, si está activo, ondas que se abren
+        mk.anillo.style.opacity = (o * (0.35 + 0.65 * activo)).toFixed(3);
+        mk.anillo.classList.toggle("activo", activo > 0.5);
+        elipse(mk.anillo, vp, base, 1.15);
+        mk.ondas.forEach((w, q) => {
+          const fase = (seg * 0.45 + q * 0.5 + mk.x * 0.013 + 10) % 1;
+          const vis = activo * (1 - fase) * o;
+          w.style.opacity = vis.toFixed(3);
+          if (vis > 0.01) elipse(w, vp, base, 1.2 + 3 * suave(fase));
+        });
         if (mk.texto) {
-          mk.texto.setAttribute("x", (sb[0] + 10).toFixed(1)); mk.texto.setAttribute("y", (sb[1] + 4).toFixed(1));
+          at(mk.texto, "x", sb[0] + 10); at(mk.texto, "y", sb[1] + 4);
           mk.texto.style.opacity = (1 - activo).toFixed(3);
         }
       }
       // la ruta roja que une los hitos de la trayectoria
       const hitos = paradas.find((p) => p.tipo === "hitos");
       if (hitos) {
-        const o = Math.max(presencia(paradas.indexOf(hitos)), 0);
+        const o = presencia(hitos.n);
         gRuta.style.opacity = o.toFixed(3);
-        if (o > 0.01 && hitos.marcas.every((mk) => mk.pant)) gRuta.setAttribute("points", hitos.marcas.map((mk) => mk.pant[0].toFixed(1) + "," + mk.pant[1].toFixed(1)).join(" "));
+        if (o > 0.01 && hitos.marcas.every((mk) => mk.pant)) {
+          gRuta.setAttribute("points", hitos.marcas.map((mk) => mk.pant[0].toFixed(1) + "," + mk.pant[1].toFixed(1)).join(" "));
+          gRuta.style.strokeDashoffset = (-seg * 14).toFixed(1);
+        }
       }
       // burbujas
-      paradas.forEach((p, k) => {
-        const a = presencia(k);
+      const M = Math.max(20, vw * 0.035);
+      for (const p of paradas) {
+        const a = presencia(p.n);
         p.burbujas.forEach((b, nb) => {
           if (a <= 0.002) {
-            if (b.a !== 0) { b.el.style.opacity = "0"; b.el.style.pointerEvents = "none"; b.el.style.visibility = "hidden"; if (b.linea) b.linea.style.opacity = "0"; b.a = 0; }
+            if (b.a !== 0) {
+              b.el.style.opacity = "0"; b.el.style.pointerEvents = "none"; b.el.classList.add("dormida");
+              if (b.linea) { b.linea.style.opacity = "0"; b.punta.style.opacity = "0"; }
+              b.a = 0;
+            }
             return;
           }
           const aa = b.modo === "mini" ? limitar(a * 1.8 - nb * 0.16) : a;
           b.a = aa;
           const ea = masSuave(aa);
-          const M = Math.max(20, vw * 0.035);
           const mk = b.marca || p.marca || (p.marcas && p.marcas[2]);
           const ancla = mk && mk.pant ? mk.pant : [vw / 2, vh * 0.42];
-          const nota = p.burbujas.find((o) => o.modo === "nota");
-          const reserva = nota && nota !== b ? nota.h + 10 : 0;
-          let fx, fy;
-          if (b.modo === "lado") { fx = p.lado > 0 ? vw - M - b.w : M; fy = Math.max(72, (vh - b.h) / 2 + 10); }
-          else if (b.modo === "ancho") { fx = (vw - b.w) / 2; fy = Math.max(vh * 0.3, vh - b.h - 24 - reserva); }
-          else if (b.modo === "pie") { fx = (vw - b.w) / 2; fy = vh - b.h - (movil ? 24 : 56); }
-          else if (b.modo === "nota") { fx = (vw - b.w) / 2; fy = vh - b.h - 6; }
-          else if (b.modo === "mini") { fx = ancla[0] - b.w / 2; fy = ancla[1] - b.h - 34 - (nb % 2) * 30; }
-          else { fx = 10; fy = vh - b.h - 12 - reserva; }
-          // flotan un poco
-          const fl = [Math.sin(seg * 0.8 + k * 1.7 + nb) * 3, Math.cos(seg * 0.6 + k + nb) * 4];
+          let fx = b.fx, fy = b.fy;
+          if (b.modo === "lado") fx = p.lado > 0 ? vw - M - b.w : M;
+          else if (b.modo === "mini") { fx = Math.min(vw - M - b.w, Math.max(M, ancla[0] - b.w / 2)); fy = Math.max(CABECERA + 6, ancla[1] - b.h - 34 - (nb % 2) * 30); }
+          // flotan un poco, cada una a su ritmo
+          const fl = [Math.sin(seg * 0.8 + p.n * 1.7 + nb) * 3, Math.cos(seg * 0.6 + p.n + nb) * 4];
           const cxF = fx + b.w / 2 + fl[0], cyF = fy + b.h / 2 + fl[1];
           const quieta = b.modo === "pie" || b.modo === "nota";
           const desde = quieta ? [cxF, cyF + 30] : ancla;
           const cx = mezclar(desde[0], cxF, ea), cy = mezclar(desde[1], cyF, ea);
           const esc = quieta ? 1 : 0.12 + 0.88 * ea;
-          b.el.style.visibility = "visible";
+          if (b.el.classList.contains("dormida")) b.el.classList.remove("dormida");
           b.el.style.opacity = Math.min(1, aa * 1.4).toFixed(3);
           b.el.style.pointerEvents = aa > 0.9 ? "auto" : "none";
           b.el.style.transform = `translate3d(${(cx - b.w / 2).toFixed(1)}px, ${(cy - b.h / 2).toFixed(1)}px, 0) scale(${esc.toFixed(4)})`;
           // el contenido largo se lee bajando: la página desplaza el interior de la burbuja
-          const baja = k === n ? Math.min(b.sobra, Math.max(0, estar - 0.12 * vh)) : k === n - 1 ? b.sobra : 0;
-          b.dentro.style.transform = baja ? `translateY(${(-baja).toFixed(1)}px)` : "";
+          const baja = Math.round(p.n === n ? Math.min(b.sobra, Math.max(0, estar - 0.12 * vh)) : p.n === n - 1 ? b.sobra : 0);
+          if (baja !== b.baja) {
+            b.baja = baja;
+            b.dentro.style.transform = baja ? `translateY(${-baja}px)` : "";
+            if (b.sobra) {
+              b.el.style.setProperty("--leido", (baja / b.sobra).toFixed(4));
+              b.el.classList.toggle("hay-mas", baja < b.sobra - 2);
+              b.el.classList.toggle("hay-antes", baja > 2);
+            }
+          }
           if (b.linea) {
             const w2 = (b.w * esc) / 2, h2 = (b.h * esc) / 2;
             const px = Math.min(Math.max(ancla[0], cx - w2), cx + w2), py = Math.min(Math.max(ancla[1], cy - h2), cy + h2);
-            b.linea.setAttribute("x1", ancla[0].toFixed(1)); b.linea.setAttribute("y1", ancla[1].toFixed(1));
-            b.linea.setAttribute("x2", px.toFixed(1)); b.linea.setAttribute("y2", py.toFixed(1));
-            b.linea.style.opacity = (ea * 0.9).toFixed(3);
+            // una curva suave del pin a la burbuja, que se dibuja según aparece
+            const mx = (ancla[0] + px) / 2, my = Math.min(ancla[1], py) - Math.min(60, Math.abs(px - ancla[0]) * 0.18);
+            b.linea.setAttribute("d", `M${ancla[0].toFixed(1)} ${ancla[1].toFixed(1)}Q${mx.toFixed(1)} ${my.toFixed(1)} ${px.toFixed(1)} ${py.toFixed(1)}`);
+            b.linea.style.opacity = ea.toFixed(3);
+            at(b.punta, "cx", px); at(b.punta, "cy", py);
+            b.punta.style.opacity = limitar(ea * 2 - 1).toFixed(3);
           }
         });
-      });
+      }
     }
 
-    window.__tres = { heroLen: () => vh * 0.9, arriba: () => 0, registrar: () => {} };
+    window.__tres = { heroLen: () => vh * 0.9, arriba: () => 0, registrar: () => {}, paradas };
     addEventListener("load", () => {
       medir();
       const id = location.hash && decodeURIComponent(location.hash.slice(1));
@@ -894,7 +1040,7 @@
   let pNdc = null, fuerza = 0, cursorKm = [0, 0];
   addEventListener("pointermove", (e) => {
     if (e.pointerType !== "mouse") return;
-    pNdc = [(e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2];
+    pNdc = [(e.clientX / vw) * 2 - 1, 1 - (e.clientY / vh) * 2];
     pedir();
   }, { passive: true });
   document.addEventListener("pointerleave", () => { pNdc = null; });
@@ -952,9 +1098,10 @@
     const pr = new Float32Array(MAX_PARADAS * 4), pp = new Float32Array(MAX_PARADAS * 4);
     const np = Math.min(MAX_PARADAS, esc.zonas.length);
     for (let n = 0; n < np; n++) {
-      const [x0, z0, x1, z1, forma, mg] = esc.zonas[n];
+      // realce: la zona de la parada en la que estamos se dibuja con más tinta y con curvas de nivel
+      const [x0, z0, x1, z1, forma, mg, realce = 0] = esc.zonas[n];
       const e = ESTILO[forma] || ESTILO.flujo;
-      pr.set([x0, z0, x1, z1], n * 4); pp.set([FORMAS.indexOf(forma), e[0], e[1], mg], n * 4);
+      pr.set([x0, z0, x1, z1], n * 4); pp.set([FORMAS.indexOf(forma), Math.max(e[0], realce * 0.5), e[1] * (1 + 0.75 * realce), mg], n * 4);
     }
     const tr = new Float32Array(MAX_TITULOS * 4), ta = new Float32Array(MAX_TITULOS);
     const nt = Math.min(MAX_TITULOS, esc.titulos.length);

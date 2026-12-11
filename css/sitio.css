@@ -128,7 +128,7 @@ button { font: inherit; }
 }
 
 /* ---------- campo de líneas (detrás de toda la página) ---------- */
-.lineas { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; opacity: 0; transition: opacity 1s; }
+.lineas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; opacity: 0; transition: opacity 1s; }
 .lineas-listas .lineas { opacity: 1; }
 .sin-webgl .lineas { display: none; }
 body > :not(.lineas) { position: relative; z-index: 1; }
@@ -432,52 +432,118 @@ html.tres .portada__texto, html.tres .portada__bajar { pointer-events: auto; }
 html.midiendo .hoja, html.midiendo .hoja * { transform: none !important; translate: none !important; }
 
 /* ---------- modo mapa (portada): puntos en el relieve y burbujas flotantes ---------- */
+/* la hoja no se ve: su contenido vive en burbujas fijas que coloca lineas.js (y los títulos siguen para los lectores de pantalla) */
 html.mapa .hoja { position: fixed; inset: 0; overflow: hidden; visibility: hidden; z-index: 3; pointer-events: none; }
-html.mapa .titulo-seccion { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+html.mapa .perfil { display: none; }
+html.mapa .titulo-seccion { visibility: visible; position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 html.mapa .burbuja {
   position: fixed; left: 0; top: 0; margin: 0; z-index: 4;
-  box-sizing: border-box; overflow: hidden;
-  visibility: hidden; opacity: 0; pointer-events: none;
+  box-sizing: border-box; overflow: hidden; overflow: clip;
+  visibility: visible; opacity: 0; pointer-events: none;
   transform-origin: 50% 50%; will-change: transform, opacity;
-  background: color-mix(in srgb, var(--caliza) 93%, transparent);
-  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  background: color-mix(in srgb, var(--caliza) 97%, transparent);
   border: 1px solid var(--tinta); border-radius: 18px;
   padding: 22px 24px;
-  box-shadow: 0 30px 60px -30px rgba(20, 26, 22, 0.45), 0 1px 0 rgba(255, 255, 255, 0.6) inset;
+  box-shadow: 0 28px 56px -32px rgba(20, 26, 22, 0.5), 0 2px 0 rgba(20, 26, 22, 0.04);
 }
-html.mapa .burbuja__dentro { display: grid; gap: 16px; will-change: transform; }
+html.mapa .burbuja.dormida { will-change: auto; box-shadow: none; }
+html.mapa .burbuja__dentro { position: relative; display: grid; gap: 16px; will-change: transform; }
 html.mapa .burbuja__dentro > * { grid-column: auto !important; margin: 0; }
+/* lo que queda por leer: un fundido abajo y una barra fina que avanza con la lectura */
+html.mapa .burbuja::after {
+  content: ""; position: absolute; left: 1px; right: 1px; bottom: 1px; height: 64px; border-radius: 0 0 17px 17px;
+  background: linear-gradient(to bottom, transparent, var(--caliza) 85%); pointer-events: none;
+  opacity: 0; transition: opacity 0.3s;
+}
+html.mapa .burbuja.hay-mas::after { opacity: 1; }
+html.mapa .burbuja::before {
+  content: ""; position: absolute; right: 7px; top: 22px; bottom: 22px; width: 2px; border-radius: 2px;
+  background: linear-gradient(to bottom, var(--ruta) calc(var(--leido, 0) * 100%), var(--filete, rgba(27, 33, 30, 0.12)) 0);
+  opacity: 0; transition: opacity 0.3s; z-index: 1;
+}
+html.mapa .burbuja.hay-mas::before, html.mapa .burbuja.hay-antes::before { opacity: 1; }
 html.mapa .burbuja .proyecto { border-top: 0; padding: 0; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 html.mapa .burbuja .proyecto > * { grid-column: auto; grid-row: auto; margin: 0; }
 html.mapa .burbuja .proyecto__cabeza { margin: 0; gap: 4px 16px; }
 html.mapa .burbuja .proyecto__nombre { font-size: clamp(28px, 2.6vw, 40px); }
 html.mapa .burbuja .proyecto__texto p { font-size: 15px; line-height: 1.5; }
 html.mapa .burbuja .proyecto__media { margin: 0; }
+html.mapa .burbuja .proyecto:not(.proyecto--ancho) .proyecto__texto { grid-column: span 7; }
+html.mapa .burbuja .proyecto:not(.proyecto--ancho) .proyecto__media { grid-column: span 5; align-self: start; }
+html.mapa .burbuja .proyecto__cuerpo { gap: 20px 28px; }
 html.mapa .burbuja--pie, html.mapa .burbuja--nota {
-  background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; border-radius: 0; padding: 0; text-align: center;
+  background: none; border: 0; box-shadow: none; border-radius: 0; padding: 0; text-align: center;
 }
+html.mapa .burbuja--pie::after, html.mapa .burbuja--pie::before, html.mapa .burbuja--nota::after, html.mapa .burbuja--nota::before { display: none; }
 html.mapa .burbuja--pie { font-size: clamp(16px, 1.4vw, 20px); line-height: 1.45; color: var(--tinta); text-wrap: balance; }
-html.mapa .burbuja--pie .burbuja__dentro { display: block; background: color-mix(in srgb, var(--caliza) 80%, transparent); padding: 6px 12px; border-radius: 10px; }
+html.mapa .burbuja--pie .burbuja__dentro { display: block; background: color-mix(in srgb, var(--caliza) 82%, transparent); padding: 6px 14px; border-radius: 10px; }
 html.mapa .burbuja--nota { font-size: 12px; color: var(--tinta-3); }
-html.mapa .burbuja--nota .burbuja__dentro { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 24px; }
-html.mapa .burbuja--nota .pie { margin: 0; padding: 0; border-top: 0; }
-html.mapa .burbuja--mini { padding: 12px 14px; border-radius: 12px; border-top: 1px solid var(--tinta) !important; }
+html.mapa .burbuja--nota .burbuja__dentro { display: block; }
+html.mapa .burbuja--nota .pie { margin: 0; padding: 0; border-top: 0; background: none; }
+html.mapa .burbuja--mini { padding: 12px 14px; border-radius: 12px; }
 html.mapa .burbuja--mini .burbuja__dentro { gap: 4px; }
 html.mapa .burbuja--mini h3 { font-size: 15px; line-height: 1.2; }
 html.mapa .burbuja--mini p { font-size: 12.5px; line-height: 1.4; }
-html.mapa .burbuja--mini.ahora { border-color: var(--ruta) !important; }
+html.mapa .burbuja--mini.ahora { border-color: var(--ruta); box-shadow: 0 0 0 1px var(--ruta), 0 28px 56px -32px rgba(20, 26, 22, 0.5); }
 html.mapa .burbuja--abajo { border-radius: 16px; padding: 18px; }
+html.mapa .burbuja .contacto__correo { font-size: clamp(24px, 2.5vw, 34px); word-break: normal; overflow-wrap: anywhere; }
+html.mapa .burbuja .contacto__lista { margin-top: 20px; }
+html.mapa .burbuja :focus-visible { outline: 2px solid var(--ruta); outline-offset: 2px; }
+
 html.mapa .mapa-capa { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
 html.mapa .mapa-capa svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.mapa-conector { stroke: var(--tinta); stroke-width: 1; stroke-dasharray: 3 4; }
-.mapa-ruta { fill: none; stroke: var(--ruta); stroke-width: 2; stroke-dasharray: 7 5; }
-.mapa-pin line { stroke: var(--tinta); stroke-width: 1.4; }
-.mapa-cabeza { fill: var(--caliza); stroke: var(--tinta); stroke-width: 1.6; }
+.mapa-conector { fill: none; stroke: var(--ruta); stroke-width: 1.2; stroke-dasharray: 2 4; stroke-linecap: round; }
+.mapa-punta { fill: var(--caliza); stroke: var(--ruta); stroke-width: 1.4; }
+.mapa-ruta { fill: none; stroke: var(--ruta); stroke-width: 2; stroke-dasharray: 7 5; stroke-linejoin: round; }
+.mapa-pin line { stroke: var(--tinta); stroke-width: 1.4; stroke-linecap: round; }
+.mapa-cabeza { fill: var(--caliza); stroke: var(--tinta); stroke-width: 1.6; transition: fill 0.25s, stroke 0.25s; }
 .mapa-pin.activo .mapa-cabeza { fill: var(--ruta); stroke: var(--ruta); }
 .mapa-pin.activo line { stroke: var(--ruta); }
-.mapa-onda { fill: none; stroke: var(--ruta); stroke-width: 1.4; }
-.mapa-etiqueta { font: 700 12px/1 var(--t-cond); letter-spacing: 0.04em; text-transform: uppercase; fill: var(--tinta); paint-order: stroke; stroke: var(--caliza); stroke-width: 4px; }
+.mapa-anillo { fill: color-mix(in srgb, var(--caliza) 70%, transparent); stroke: var(--tinta); stroke-width: 1; }
+.mapa-anillo.activo { stroke: var(--ruta); }
+.mapa-onda { fill: none; stroke: var(--ruta); stroke-width: 1; }
+.mapa-etiqueta { font: 700 12px/1 var(--t-cond); letter-spacing: 0.06em; text-transform: uppercase; fill: var(--tinta); paint-order: stroke; stroke: var(--caliza); stroke-width: 4px; stroke-linejoin: round; }
 .mapa-pin.con-nombre { pointer-events: auto; cursor: pointer; }
+.mapa-pin.con-nombre:hover .mapa-cabeza { fill: var(--ruta); stroke: var(--ruta); }
+
+/* riel del recorrido: una línea vertical al borde derecho con una marca por parada (en el móvil, una barra bajo la cabecera) */
+.mapa-riel { display: none; }
+html.mapa .mapa-riel {
+  display: block; position: fixed; right: 14px; top: 50%; height: min(52vh, 440px); translate: 0 -50%; width: 14px; z-index: 5;
+  opacity: 0; transition: opacity 0.4s;
+}
+html.mapa .mapa-riel.visible { opacity: 1; }
+.mapa-riel__linea, .mapa-riel__hecho { position: absolute; left: 6px; top: 0; width: 1px; height: 100%; background: var(--tinta); opacity: 0.25; }
+.mapa-riel__hecho { opacity: 1; background: var(--ruta); height: calc(var(--avance, 0) * 100%); }
+.mapa-riel__cursor { position: absolute; left: 3px; top: calc(var(--avance, 0) * 100%); width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: var(--ruta); box-shadow: 0 0 0 3px var(--caliza); }
+.mapa-riel__marca { position: absolute; left: 4px; top: calc(var(--pos, 0) * 100%); width: 5px; height: 1px; background: var(--tinta); cursor: pointer; }
+.mapa-riel__marca::before { content: ""; position: absolute; inset: -5px -6px; }
+.mapa-riel__marca--seccion { left: 1px; width: 11px; height: 1.5px; }
+.mapa-riel__marca.activa { background: var(--ruta); }
+.mapa-riel__marca b {
+  position: absolute; right: 20px; top: -8px; white-space: nowrap;
+  font: 700 11px/16px var(--t-cond); letter-spacing: 0.06em; text-transform: uppercase; color: var(--tinta);
+  opacity: 0; translate: 6px 0; transition: opacity 0.2s, translate 0.2s; pointer-events: none;
+  background: var(--caliza); padding: 0 6px; border-radius: 4px;
+}
+.mapa-riel:hover .mapa-riel__marca b { opacity: 1; translate: 0 0; }
+.mapa-riel:hover .mapa-riel__marca--seccion.activa b { color: var(--ruta); }
+@media (max-width: 760px) {
+  html.mapa .mapa-riel { top: 57px; right: 0; left: 0; width: auto; height: 3px; translate: none; pointer-events: none; }
+  .mapa-riel__linea, .mapa-riel__hecho { left: 0; top: 1px; height: 1px; width: 100%; }
+  .mapa-riel__hecho { width: calc(var(--avance, 0) * 100%); height: 1px; }
+  .mapa-riel__cursor { display: none; }
+  .mapa-riel__marca { top: 0; left: calc(var(--pos, 0) * 100%); width: 1px; height: 3px; }
+  .mapa-riel__marca--seccion { height: 3px; width: 2px; }
+  .mapa-riel__marca b { display: none; }
+}
+
+html.mapa .nav a.activo { border-bottom-color: var(--ruta); }
 html.mapa .portada { position: fixed; top: 58px; left: 0; right: 0; height: auto; z-index: 2; pointer-events: none; }
 html.mapa .portada__escena { position: relative; top: auto; height: calc(100svh - 58px); }
 html.mapa .portada__texto, html.mapa .portada__bajar { pointer-events: auto; }
+/* el texto de la portada se lee encima de las montañas: un halo de papel lo separa de las líneas */
+html.tres .portada__texto > :not(h1):not(.portada__acciones) { text-shadow: 0 0 2px var(--caliza), 0 0 6px var(--caliza), 0 0 14px var(--caliza); }
+/* en el mapa, el riel hace de barra de desplazamiento */
+html.mapa { scrollbar-width: none; }
+html.mapa::-webkit-scrollbar { display: none; }
