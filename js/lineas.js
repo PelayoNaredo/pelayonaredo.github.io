@@ -43,7 +43,7 @@
     return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0);
   }`;
   const ALTURA = `
-  uniform sampler2D uAlt, uTit;
+  uniform sampler2D uAlt, uTit, uSil;
   uniform float uT, uSubir, uRespira, uEscH, uAnchoHoja;
   uniform vec4 uPR[${MAX_PARADAS}];
   uniform vec4 uPP[${MAX_PARADAS}];
@@ -55,6 +55,27 @@
   float azar(float n){ return fract(sin(n * 127.1) * 43758.5453); }
   float caja(vec2 q, vec2 c, vec2 m, float s){ vec2 d = abs(q - c) - m; return 1.0 - smoothstep(0.0, s, max(d.x, d.y)); }
   ${SDCAJA}
+  // los títulos son letras de tinta tumbadas en el suelo: las líneas que las cruzarían se apartan
+  // por arriba o por abajo y siguen la silueta de la palabra, con un margen, sin llegar a tocarla
+  vec2 rodearTitulos(vec2 P){
+    for (int i = 0; i < ${MAX_TITULOS}; i++) {
+      if (i >= uNT) break;
+      vec4 r = uTR[i];
+      float H = r.w - r.y, L = H * 0.75, m = H * 0.1;
+      if (P.x <= r.x || P.x >= r.z || P.y <= r.y - L || P.y >= r.w + L) continue;
+      float ux = (P.x - r.x) / (r.z - r.x);
+      float ta = smoothstep(ux * 0.45, ux * 0.45 + 0.55, clamp((uTA[i] - 0.28) / 0.72, 0.0, 1.0));
+      if (ta <= 0.001) continue;
+      // silueta de la palabra en esta columna (calculada al pintar los títulos): arriba, abajo y presencia
+      vec4 sil = texture(uSil, vec2(ux, (float(i) + 0.5) / ${MAX_TITULOS}.0));
+      if (sil.b <= 0.001) continue;
+      const float MEDIO = 0.5435;
+      float zm = r.y + MEDIO * H, A = r.y - L, B = r.w + L;
+      float zt = mix(zm, r.y + sil.r * H - m * sil.b, ta), zb = mix(zm, r.y + sil.g * H + m * sil.b, ta);
+      P.y = P.y < zm ? A + (P.y - A) * (zt - A) / (zm - A) : B - (B - P.y) * (B - zb) / (B - zm);
+    }
+    return P;
+  }
   // uv: dentro del rectángulo de la zona; q: en anchos de hoja (x de 0 a 1 a lo ancho)
   float forma(int f, vec2 uv, vec2 q, vec2 medio){
     vec2 km = medio * 2.0 * (48.0 / uAnchoHoja);
@@ -124,20 +145,16 @@
     for (int i = 0; i < ${MAX_TITULOS}; i++) {
       if (i >= uNT) break;
       vec4 r = uTR[i];
-      if (P.x < r.x || P.x > r.z || P.y < r.y || P.y > r.w) continue;
       vec2 uv = (P - r.xy) / (r.zw - r.xy);
-      // canal verde: la letra difuminada, que levanta el terreno con suavidad (el contorno nítido lo pinta el fragmento)
-      float v = texture(uTit, vec2(uv.x, (float(i) + 0.04 + uv.y * 0.92) / ${MAX_TITULOS}.0)).g;
-      // las letras suben del suelo con una onda que las recorre
-      // se escriben de izquierda a derecha: cada letra sube un poco después que la anterior
-      float sube = clamp((uTA[i] - 0.28) / 0.72, 0.0, 1.0);
-      float ta = 0.28 + 0.72 * smoothstep(uv.x * 0.45, uv.x * 0.45 + 0.55, sube);
-      float ola = 0.94 + 0.06 * sin(uv.x * 7.0 - uT * 1.2);
-      float letra = smoothstep(0.1, 0.55, v);
-      h = mix(h, 0.1, ta * 0.92) + ta * v * 0.34 * ola;
-      curv *= 1.0 - ta;
-      // las letras en tinta llena; el suelo de alrededor se aclara para que se lean
-      tono = mix(tono, mix(0.2, 1.0, letra), ta);
+      if (uv.x < 0.0 || uv.x > 1.0 || uv.y < -0.8 || uv.y > 1.8) continue;
+      // el suelo bajo el título y alrededor se allana con bordes suaves (sin escalones en el rectángulo)
+      float suelo = smoothstep(0.0, 0.07, uv.x) * smoothstep(1.0, 0.93, uv.x) * smoothstep(-0.8, -0.2, uv.y) * smoothstep(1.8, 1.2, uv.y);
+      float ta = smoothstep(uv.x * 0.45, uv.x * 0.45 + 0.55, clamp((uTA[i] - 0.28) / 0.72, 0.0, 1.0));
+      float w = suelo * (0.28 + 0.72 * ta);
+      h = mix(h, 0.1, w * 0.92);
+      curv *= 1.0 - w;
+      // alrededor de la palabra las líneas van un poco más oscuras, como un tirón de la tinta
+      tono = mix(tono, 0.46, w * ta);
     }
     h += uRespira * 0.03 * uEscH * sin(q0.x * 46.0 - uT * 1.3 + q0.y * 23.0) * sin(uT * 0.4 + q0.y * 5.0);
     float dc = distance(P, uCursor.xy) / max(uEscH, 0.3);
@@ -222,6 +239,7 @@
     vec2 P = uMalla.xy + (aUV - 0.5) * uMalla.zw;
     vLinea = P.y;
     P = apartar(P, vApriete);
+    P = rodearTitulos(P);
     float h; campo(P, h, vRel, vCurv, vTono);
     h = rellanos(P, h);
     vec3 p = vec3(P.x, h * ${EXAG.toFixed(2)} + ${desfase}, P.y);
@@ -246,7 +264,7 @@
       float filo = 1.0 - smoothstep(0.6, 1.6, abs(e) / fw);
       float lleno = smoothstep(-fw, fw, e);
       float nieblaT = smoothstep(uNiebla * 0.4, uNiebla, distance(vPos, uCam));
-      c = mix(c, uTinta, (filo * 0.95 + lleno * 0.06) * lt.y * (1.0 - nieblaT));
+      c = mix(c, uTinta, (lleno * 0.9 + filo * 0.05) * lt.y * (1.0 - nieblaT));
     }
     if (vCurv > 0.01) {
       float k = vAlt / 0.1;
@@ -278,7 +296,7 @@
             * borde(vUV) * (1.0 - niebla) * libre(vPos.xz);
     // dentro de la letra las líneas se aclaran para que mande el contorno
     vec2 lt = letraEn(vPos.xz);
-    a *= 1.0 - 0.55 * smoothstep(0.35, 0.6, lt.x) * lt.y;
+    a *= 1.0 - smoothstep(0.3, 0.5, lt.x) * lt.y;
     if (a < 0.004) discard;
     color = vec4(mix(uTinta, uRojo, roja), a);
   }`;
@@ -384,6 +402,7 @@
   }
   textura(0, 1, 1, gl.R16F, gl.RED, gl.FLOAT, new Float32Array([0]));
   textura(1, 1, 1, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
+  textura(2, 1, 1, gl.RGBA16F, gl.RGBA, gl.FLOAT, new Float32Array(4));
 
   let tAlturas = -1;
   fetch(raiz + (movil || navigator.connection?.saveData ? "relieve-m.png" : "relieve.png"))
@@ -414,7 +433,7 @@
     if ("fontStretch" in x) x.fontStretch = "condensed";
     // rojo: la letra nítida (el contorno); verde: la misma letra muy difuminada (el relieve)
     x.globalCompositeOperation = "lighter";
-    for (const [color, desenfoque] of [["#f00", 1.2], ["#0f0", 12]]) {
+    for (const [color, desenfoque] of [["#f00", 1.2], ["#0f0", 16]]) {
       x.fillStyle = color;
       if ("filter" in x) x.filter = `blur(${desenfoque}px)`;
       textos.forEach((t, i) => {
@@ -427,6 +446,46 @@
         x.restore();
       });
     }
+    // silueta de cada palabra para que las líneas la rodeen: dónde empieza y acaba la tinta en cada columna,
+    // ensanchada para cerrar los huecos entre letras y suavizada, en unidades de la fila (como uv.y)
+    const SW = 512, PASO = FW / SW, MEDIO = 0.5435, sil = new Float32Array(SW * MAX_TITULOS * 4);
+    const px = x.getImageData(0, 0, FW, FH * MAX_TITULOS).data;
+    const fila = (y) => (y / FH - 0.04) / 0.92;
+    const suavizar = (v, r) => {
+      for (let pasada = 0; pasada < 3; pasada++) {
+        const o = new Float32Array(v.length);
+        let acc = 0;
+        for (let k = -r; k <= r; k++) acc += v[Math.min(v.length - 1, Math.max(0, k))];
+        for (let k = 0; k < v.length; k++) {
+          o[k] = acc / (2 * r + 1);
+          acc += v[Math.min(v.length - 1, k + r + 1)] - v[Math.max(0, k - r)];
+        }
+        v.set(o);
+      }
+      return v;
+    };
+    textos.forEach((t, i) => {
+      const arr = new Float32Array(FW), aba = new Float32Array(FW), hay = new Uint8Array(FW);
+      for (let cx = 0; cx < FW; cx++) {
+        let y0 = -1, y1 = -1;
+        for (let y = 0; y < FH; y++) if (px[((FH * i + y) * FW + cx) * 4] > 110) { y0 = y; break; }
+        if (y0 < 0) continue;
+        for (let y = FH - 1; y >= y0; y--) if (px[((FH * i + y) * FW + cx) * 4] > 110) { y1 = y; break; }
+        arr[cx] = fila(y0); aba[cx] = fila(y1); hay[cx] = 1;
+      }
+      const R = 46, ar = new Float32Array(FW), ab = new Float32Array(FW), pr = new Float32Array(FW);
+      for (let cx = 0; cx < FW; cx++) {
+        let lo = MEDIO, hi = MEDIO, p = 0;
+        for (let k = Math.max(0, cx - R); k <= Math.min(FW - 1, cx + R); k++) if (hay[k]) { lo = Math.min(lo, arr[k]); hi = Math.max(hi, aba[k]); p = 1; }
+        ar[cx] = lo; ab[cx] = hi; pr[cx] = p;
+      }
+      suavizar(ar, 16); suavizar(ab, 16); suavizar(pr, 16);
+      for (let k = 0; k < SW; k++) {
+        const cx = Math.min(FW - 1, Math.round((k + 0.5) * PASO)), o = (i * SW + k) * 4;
+        sil[o] = ar[cx]; sil[o + 1] = ab[cx]; sil[o + 2] = pr[cx]; sil[o + 3] = 1;
+      }
+    });
+    textura(2, SW, MAX_TITULOS, gl.RGBA16F, gl.RGBA, gl.FLOAT, sil);
     textura(1, 0, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
     pedir();
   }
@@ -1179,6 +1238,7 @@
       gl.uniform3f(P.u.uCursor, cursorKm[0], cursorKm[1], fuerza);
       gl.uniform1i(P.u.uAlt, 0);
       gl.uniform1i(P.u.uTit, 1);
+      gl.uniform1i(P.u.uSil ?? null, 2);
       gl.uniform3fv(P.u.uCam, ojo);
       gl.uniform3fv(P.u.uTinta, TINTA);
       gl.uniform1f(P.u.uNiebla, niebla);
