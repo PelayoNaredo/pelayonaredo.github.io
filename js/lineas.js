@@ -93,38 +93,10 @@
       return 0.9 * exp(-d * d / 60.0) + 0.22 * sin(d * 1.05 - uT * 1.1) * exp(-d * 0.045);
     }
     if (f == 4) return 0.2 + 0.12 * sin(q.x * 7.0 - uT * 0.6) * sin(q.y * 3.0 + uT * 0.2);
-    if (f == 5) {
-      float barra = caja(uv, vec2(0.5, 0.16), vec2(0.42, 0.016), 0.012);
-      float isla = caja(uv, vec2(0.5, 0.16), vec2(0.05 + 0.025 * sin(uT * 0.9), 0.03), 0.02);
-      float w = 0.0;
-      for (int i = 0; i < 4; i++) w = max(w, caja(uv, vec2(0.2 + 0.2 * float(i), 0.6), vec2(0.075, 0.13 + 0.02 * sin(uT * 0.7 + float(i))), 0.015));
-      return 0.12 + 0.4 * barra + 0.55 * isla + 0.32 * w;
-    }
-    if (f == 6) {
-      float filas = 13.0;
-      float y = (uv.y - 0.08) / 0.84 * filas;
-      float fila = floor(y);
-      float dentro = step(0.0, y) * step(y, filas) * smoothstep(0.12, 0.22, fract(y)) * (1.0 - smoothstep(0.78, 0.88, fract(y)));
-      float sangria = 0.06 + floor(azar(fila) * 3.0) * 0.06;
-      float largo = (0.12 + azar(fila + 7.3) * 0.6) * clamp(mod(uT * 0.9, filas + 5.0) - fila, 0.0, 1.0);
-      float trazo = smoothstep(sangria - 0.01, sangria, uv.x) * (1.0 - smoothstep(sangria + largo, sangria + largo + 0.01, uv.x));
-      return 0.1 + 0.45 * trazo * dentro;
-    }
-    if (f == 7) {
-      float l = 0.0;
-      for (int i = 0; i < 3; i++) {
-        float k = float(i);
-        vec2 c = vec2(0.5 + 0.3 * sin(uT * 0.31 + k * 2.1), 0.5 + 0.3 * cos(uT * 0.23 + k * 1.7));
-        vec2 d = (uv - c) * km / 7.0;
-        l += exp(-dot(d, d));
-      }
-      return 0.1 + 0.75 * l;
-    }
-    vec2 a = abs(uv - vec2(0.5, 0.5));
-    float m = max(a.x / 0.42, a.y / 0.4);
-    float marco = 1.0 - smoothstep(0.0, 0.05, abs(m - 1.0));
-    float dentro = 1.0 - smoothstep(0.95, 1.0, m);
-    return 0.12 + 0.6 * marco + dentro * 0.07 * sin(uv.y * 70.0 - uT * 2.0);
+    // cada proyecto: una colina suave y quieta con el pin en la cima
+    vec2 p = (uv - 0.5) * km;
+    float d = length(p * vec2(1.0, 1.4));
+    return 0.1 + 0.42 * exp(-d * d / 90.0);
   }
   // el terreno de cada punto: la mezcla de las zonas que lo cubren, en orden, y encima los títulos
   void campo(vec2 P, out float h, out float rel, out float curv, out float tono){
@@ -584,7 +556,7 @@
       z -= 34;
       const punto = (x, nombreP, forma, ancho) => {
         const p = { tipo: "punto", z, lado, ancho, burbujas: [] };
-        const mk = { x, z, alto: 0.3, nombre: nombreP, parada: paradas.length };
+        const mk = { x, z, alto: forma ? 0.52 : 0.3, nombre: nombreP, parada: paradas.length };
         marcas.push(mk); p.marca = mk;
         if (forma) zonas.push([x - 22, z - 15, x + 22, z + 15, forma, 4, paradas.length]);
         paradas.push(p);
