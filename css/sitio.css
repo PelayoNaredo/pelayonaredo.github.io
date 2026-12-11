@@ -135,7 +135,8 @@ body > :not(.lineas) { position: relative; z-index: 1; }
 .cabecera--fija { position: sticky; z-index: 20; }
 
 /* ---------- portada ---------- */
-.portada {
+.portada__escena {
+  position: relative;
   min-height: calc(100svh - 58px);
   display: grid; align-items: end;
   padding: 0 var(--margen) clamp(40px, 8vh, 96px);
@@ -162,7 +163,7 @@ body > :not(.lineas) { position: relative; z-index: 1; }
 @keyframes subir { from { opacity: 0; transform: translateY(24px); } }
 @keyframes flecha { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(4px); } }
 @media (max-width: 760px) {
-  .portada { padding-bottom: 32px; }
+  .portada__escena { padding-bottom: 32px; }
   .portada__bajar { display: none; }
   .portada__intro { font-size: 15.5px; }
 }
@@ -402,3 +403,20 @@ body > :not(.lineas) { position: relative; z-index: 1; }
 .miniaturas a:first-child img { aspect-ratio: 16 / 9; }
 .miniaturas a:hover img { transform: scale(1.03); }
 .nav a[aria-current="page"] { color: var(--ruta); }
+
+/* ---------- recorrido: el contenido brota de las líneas al bajar ---------- */
+/* --e (0-1) lo pone sitio.js según el scroll; sin JS o con movimiento reducido todo se ve quieto */
+html.recorrido .portada { height: 175vh; }
+html.recorrido .portada__escena { position: sticky; top: 58px; height: calc(100svh - 58px); min-height: 0; overflow-x: clip; }
+html.recorrido .portada__texto { opacity: clamp(0, calc(1 - var(--h, 0) * 1.5), 1); translate: 0 calc(var(--h, 0) * -16vh); }
+html.recorrido .portada h1 { transform-origin: 0 100%; scale: calc(1 + var(--h, 0) * 1.1); }
+html.recorrido .portada__bajar { opacity: clamp(0, calc(1 - var(--h, 0) * 5), 1); }
+html.recorrido .r-texto { opacity: var(--e, 1); translate: 0 calc((1 - var(--e, 1)) * 40px); }
+html.recorrido .r-grupo > * {
+  --h: clamp(0, calc((var(--e, 1) - var(--d, 0)) / (1 - var(--d, 0))), 1);
+  opacity: var(--h); translate: 0 calc((1 - var(--h)) * 30px);
+}
+html.recorrido .r-medio { clip-path: inset(calc((1 - var(--e, 1)) * 22% - var(--e, 1) * 90px) calc((1 - var(--e, 1)) * 42% - var(--e, 1) * 90px) calc((1 - var(--e, 1)) * 76% - var(--e, 1) * 90px)); }
+html.recorrido .r-medio img, html.recorrido .r-medio video { scale: calc(1 + (1 - var(--e, 1)) * 0.4); }
+html.recorrido .r-barrido { clip-path: inset(-30px calc((1 - var(--e, 1)) * 100%) -30px -30px); }
+html.recorrido .seccion__cabeza h2.r-texto { translate: 0 calc((1 - var(--e, 1)) * 0.6em); }

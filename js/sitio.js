@@ -111,6 +111,59 @@
     });
   }
 
+  // recorrido: cada bloque recibe --e (0-1) según cuánto ha entrado en pantalla
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const TIPOS = [
+      ["r-medio", ".proyecto__media, .fotos-portada, .agp-portada > img, .modulo video"],
+      ["r-barrido", ".perfil"],
+      ["r-grupo", ".proyecto__texto, .hitos, .herramientas, .lista-recientes"],
+      ["r-texto", ".seccion__cabeza > *, .proyecto__cabeza, .anteriores, .fotos-pie, .contacto > *, .portadilla > *, .filtros, .galeria, .ficha-equipo, .modulo > :not(video), .agp-portada > :not(img)"],
+    ];
+    const vistos = new Set();
+    const bloques = [];
+    for (const [clase, sel] of TIPOS) {
+      for (const el of $$(sel)) {
+        if (vistos.has(el)) continue;
+        vistos.add(el);
+        el.classList.add(clase);
+        if (clase === "r-grupo") [...el.children].forEach((h, i) => h.style.setProperty("--d", Math.min(i * 0.09, 0.5).toFixed(2)));
+        const medio = clase !== "r-texto" && clase !== "r-grupo";
+        bloques.push({ el, ini: medio ? 0.98 : 0.95, fin: medio ? 0.4 : 0.62, e: -1 });
+      }
+    }
+    document.documentElement.classList.add("recorrido");
+    const portada = $(".portada");
+    const textoPortada = $(".portada__texto");
+    const medioDe = (el) => el.classList.contains("r-medio");
+    const suave = (t) => t * t * (3 - 2 * t);
+    const limitar = (t) => Math.min(1, Math.max(0, t));
+    let pendiente = false;
+    const pintar = () => {
+      pendiente = false;
+      const vh = innerHeight, y = scrollY;
+      const max = document.documentElement.scrollHeight - vh;
+      for (const b of bloques) {
+        const arriba = b.el.getBoundingClientRect().top + y;
+        const fin = Math.min(arriba - vh * b.fin, max);
+        const ini = Math.min(arriba - vh * b.ini, fin - vh * 0.2);
+        const e = suave(limitar((y - ini) / (fin - ini)));
+        if (Math.abs(e - b.e) > 1e-3) { b.e = e; b.el.style.setProperty("--e", e.toFixed(3)); b.el.__e = e; b.el.__medio = medioDe(b.el); }
+      }
+      if (portada && textoPortada) {
+        const r = portada.getBoundingClientRect();
+        const hp = limitar(-r.top / Math.max(1, r.height - vh));
+        portada.style.setProperty("--h", hp.toFixed(3));
+        portada.__h = hp;
+        textoPortada.__e = limitar(1 - hp * 1.5);
+      }
+    };
+    const pedir = () => { if (!pendiente) { pendiente = true; requestAnimationFrame(pintar); } };
+    addEventListener("scroll", pedir, { passive: true });
+    addEventListener("resize", pedir);
+    addEventListener("load", pedir);
+    pintar();
+  }
+
   const anio = $("[data-anio]");
   if (anio) anio.textContent = new Date().getFullYear();
 })();

@@ -334,6 +334,14 @@
     pantalla: [0, 1, 0.6, 31, 30, -14, 1, 0, 0.4],
   };
   // forma de cada sección y peso relativo según su distancia al centro de la pantalla
+  // cuánto se acerca la cámara dentro de cada sección: nada en los bordes, el máximo en el centro
+  const PROYECTOS = new Set(["barra", "codigo", "luz", "pantalla"]);
+  function buceo(s) {
+    if (s.classList.contains("portada")) { const h = s.__h || 0; return 0.6 * h * h * (3 - 2 * h); }
+    const r = s.getBoundingClientRect();
+    const p = Math.min(1, Math.max(0, (innerHeight * 0.5 - r.top) / r.height));
+    return (PROYECTOS.has(s.dataset.forma) ? 0.42 : 0.22) * Math.sin(Math.PI * p);
+  }
   function mezcla() {
     const centro = innerHeight * 0.5, banda = innerHeight * 0.4;
     // la más interior que contiene el centro (un proyecto dentro de su sección)
@@ -343,9 +351,9 @@
     const r = secciones[i].getBoundingClientRect();
     const arriba = centro - r.top, abajo = r.bottom - centro;
     const vecino = arriba < abajo ? i - 1 : i + 1;
-    if (vecino < 0 || vecino >= secciones.length) return [[secciones[i].dataset.forma, 1]];
+    if (vecino < 0 || vecino >= secciones.length) return [[secciones[i].dataset.forma, 1, buceo(secciones[i])]];
     const t = 0.5 * (1 - Math.min(1, Math.min(arriba, abajo) / banda));
-    return [[secciones[i].dataset.forma, 1 - t], [secciones[vecino].dataset.forma, t]];
+    return [[secciones[i].dataset.forma, 1 - t, buceo(secciones[i])], [secciones[vecino].dataset.forma, t, buceo(secciones[vecino])]];
   }
 
   // ---------- puntero ----------
@@ -373,12 +381,20 @@
 
     // objetivo: mezcla de las dos secciones más cercanas
     const obj = { f: FORMAS.map(() => 0), c: new Array(9).fill(0) };
-    for (const [forma, peso] of mezcla()) {
+    let acercar = 0;
+    for (const [forma, peso, b] of mezcla()) {
       obj.f[FORMAS.indexOf(forma)] += peso;
       const e = ENCUADRE[forma];
       for (let n = 0; n < 9; n++) obj.c[n] += e[n] * peso;
+      acercar += b * peso;
     }
-    const v = reducir ? 1 : 0.045;
+    if (!reducir) {
+      // acercarse: menos distancia, más picado y un giro; además la página entera gira al bajar
+      obj.c[3] *= 1 - acercar;
+      obj.c[4] += acercar * 34;
+      obj.c[5] += acercar * 50 + (scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight)) * 150;
+    }
+    const v = reducir ? 1 : 0.06;
     let quieto = true;
     for (let n = 0; n < FORMAS.length; n++) { const dlt = obj.f[n] - est.f[n]; est.f[n] += dlt * v; if (Math.abs(dlt) > 1e-3) quieto = false; }
     for (let n = 0; n < 9; n++) { const dlt = obj.c[n] - est.c[n]; est.c[n] += dlt * v; if (Math.abs(dlt) > 1e-3) quieto = false; }
@@ -414,7 +430,15 @@
       if (nb >= MAX_BLOQUES) break;
       const r = el.getBoundingClientRect();
       if (r.width < 2 || r.height < 2 || r.bottom < -80 || r.top > alto + 80) continue;
-      bloques.set([(r.left - 6) / ancho * 2 - 1, 1 - (r.bottom + 6) / alto * 2, (r.right + 6) / ancho * 2 - 1, 1 - (r.top - 6) / alto * 2], nb * 4);
+      // el hueco se abre desde el centro a la vez que el bloque aparece
+      const e = el.__e ?? 1;
+      if (e < 0.02) continue;
+      // las imágenes brotan de un punto en su cuarto superior; los textos, de su línea media
+      const q = 1 - e, w = r.width, hh = r.height;
+      const [iz, de, ar, ab] = el.__medio
+        ? [q * 0.42 * w, q * 0.42 * w, q * 0.22 * hh, q * 0.76 * hh]
+        : [q * 0.32 * w, q * 0.32 * w, q * 0.5 * hh, q * 0.5 * hh];
+      bloques.set([(r.left + iz - 6) / ancho * 2 - 1, 1 - (r.bottom - ab + 6) / alto * 2, (r.right - de + 6) / ancho * 2 - 1, 1 - (r.top + ar - 6) / alto * 2], nb * 4);
       nb++;
     }
     const margen = movil ? [36 / ancho * 2, 44 / alto * 2] : [130 / ancho * 2, 64 / alto * 2];
