@@ -39,9 +39,9 @@
 
   <main id="contenido" class="plano">
     <!-- el plano: una réflex en sección, a escala. Cada lámina encuadra una parte (lo pinta plano.js) -->
-    <div class="plano__escena" aria-hidden="true">
-      <div class="plano__ventana"><svg class="plano__dibujo" viewBox="0 64 1000 840" preserveAspectRatio="xMidYMid meet"></svg></div>
-      <div class="plano__cajetin">
+    <div class="plano__escena">
+      <div class="plano__ventana" aria-hidden="true"><svg class="plano__dibujo" viewBox="0 64 1000 840" preserveAspectRatio="xMidYMid meet"></svg></div>
+      <div class="plano__cajetin" aria-hidden="true">
         <p><span>Plano</span><b>Réflex DX · sección</b></p>
         <p><span>Vista</span><b class="plano__vista">Conjunto</b></p>
         <p><span>Aumento</span><b class="plano__aumento">×1,0</b></p>
@@ -141,6 +141,8 @@
   </footer>
 
   <script src="../js/plano.js" defer></script>
+  <script src="../js/c3d-motor.js" defer></script>
+  <script src="../js/camara3d.js" defer></script>
   <script src="../js/sitio.js" defer></script>
 </body>
 </html>

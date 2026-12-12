@@ -928,6 +928,50 @@ body.con-plano .pie { margin-top: 0; }
   html.plano-anima [data-estado] > :nth-child(n + 6) { transition-delay: 0.34s; }
 }
 
+/* la maqueta 3D (js/camara3d.js): un lienzo sobre el plano y los rótulos en su capa; el botón elige plano o maqueta */
+.plano__3d { position: absolute; inset: 0; width: 100%; height: 100%; display: none; touch-action: pan-y; cursor: grab; }
+.plano__3d:active { cursor: grabbing; }
+.plano__rot3d { position: absolute; inset: 0; width: 100%; height: 100%; display: none; pointer-events: none; overflow: visible; }
+html.plano-3d .plano__3d, html.plano-3d .plano__rot3d { display: block; }
+html.plano-3d .plano__dibujo { visibility: hidden; }
+html.plano-3d .plano__linea-guia { display: none; }
+.rot3d__guia { stroke: var(--tinta); stroke-width: 0.9px; }
+.rot3d__punto { fill: var(--tinta); }
+.rot3d__aro { fill: var(--caliza); stroke: var(--tinta); stroke-width: 1.35px; }
+.rot3d__num { font: 750 14px/1 var(--t-cond); fill: var(--tinta); }
+.rot3d__texto {
+  font: 650 11px/1 var(--t-cond); letter-spacing: 0.08em; fill: var(--tinta);
+  paint-order: stroke; stroke: var(--caliza); stroke-width: 4px; stroke-linejoin: round;
+}
+.rot3d__texto--menor { font-size: 10.5px; fill: var(--tinta-2); }
+.rot3d__sobre { fill: var(--ruta); }
+.rot3d__cota { font-size: 11px; fill: var(--tinta); }
+.rot3d__triedro .rot3d__guia { stroke-width: 1.1px; }
+.rot3d--activo .rot3d__guia, .rot3d--activo .rot3d__aro { stroke: var(--ruta); }
+.rot3d--activo .rot3d__punto, .rot3d--activo .rot3d__num, .rot3d--activo .rot3d__texto { fill: var(--ruta); }
+.plano__modo {
+  position: absolute; left: 44px; bottom: 44px; z-index: 2; display: flex; align-items: center;
+  font: 650 11px/1 var(--t-cond); letter-spacing: 0.1em; text-transform: uppercase;
+}
+.plano__modo button {
+  appearance: none; margin: 0 0 0 -1px; padding: 8px 13px 7px; border: 1px solid var(--tinta); border-radius: 0;
+  background: var(--caliza); color: var(--tinta); font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer;
+}
+.plano__modo button:first-child { margin-left: 0; }
+.plano__modo button[aria-pressed="true"] { background: var(--tinta); color: var(--caliza); }
+.plano__modo button:focus-visible { outline: 2px solid var(--ruta); outline-offset: 2px; position: relative; }
+.plano__modo-pista { margin-left: 12px; color: var(--tinta-3); letter-spacing: 0.08em; opacity: 0; transition: opacity 0.4s; }
+html.plano-3d .plano__modo-pista { opacity: 1; }
+html.plano-3d.plano-girada .plano__modo-pista { opacity: 0; }
+@media (max-width: 899px) {
+  .plano__modo { left: 9px; bottom: 9px; font-size: 10px; }
+  .plano__modo button { padding: 6px 9px 5px; }
+  .plano__modo-pista { display: none; }
+  .rot3d__aro { r: 10px; }
+  .rot3d__num { font-size: 12px; }
+  .rot3d__texto { font-size: 9.5px; }
+}
+
 /* tableta y móvil: el plano arriba, pegado bajo la cabecera, y las láminas debajo */
 @media (max-width: 899px) {
   .plano { grid-template-columns: 1fr; }

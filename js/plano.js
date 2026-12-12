@@ -730,11 +730,11 @@
 
   let pendiente = false, ultimo = -1, anchoBase = 1000, ultAum = "", ultNombre = "";
   // vista previa desde el índice: el plano pasa a la figura de la lámina señalada y vuelve al soltarla
-  let previa = -1, kPrev = 1, desdeV = null, desdeE = null, ultV = null, ultE = null, tAnt = 0;
+  let previa = -1, kPrev = 1, desdeV = null, desdeE = null, desdeP = null, ultV = null, ultE = null, ultP = null, tAnt = 0;
   function previsualizar(n) {
     if (n === previa || reducir || !ancho.matches) return;
     previa = n;
-    if (ultV) { desdeV = ultV.slice(); desdeE = ultE.slice(); kPrev = 0; tAnt = performance.now(); }
+    if (ultV) { desdeV = ultV.slice(); desdeE = ultE.slice(); desdeP = ultP.slice(); kPrev = 0; tAnt = performance.now(); }
     pedir();
   }
   function fotograma() {
@@ -756,11 +756,14 @@
     const eA = +paradas[i0].dataset.estado, eB = +paradas[i1].dataset.estado;
     const V = movil ? VISTAS_M : VISTAS;
     let vista = V[eA].map((x, k) => mezclar(x, V[eB][k], f)), est = ESTADOS[eA].map((x, k) => mezclar(x, ESTADOS[eB][k], f));
-    if (previa >= 0) { vista = V[previa]; est = ESTADOS[previa]; }
-    if (kPrev < 1 && desdeV) { const q = suave(kPrev); vista = desdeV.map((x, k) => mezclar(x, vista[k], q)); est = desdeE.map((x, k) => mezclar(x, est[k], q)); }
-    ultV = vista; ultE = est;
+    // cuánto pesa cada lámina ahora mismo: lo usa la maqueta 3D (js/camara3d.js) para mezclar sus encuadres
+    let pesos = ESTADOS.map((_, k) => (k === eA ? 1 - f : 0) + (k === eB ? f : 0));
+    if (previa >= 0) { vista = V[previa]; est = ESTADOS[previa]; pesos = ESTADOS.map((_, k) => +(k === previa)); }
+    if (kPrev < 1 && desdeV) { const q = suave(kPrev); vista = desdeV.map((x, k) => mezclar(x, vista[k], q)); est = desdeE.map((x, k) => mezclar(x, est[k], q)); pesos = desdeP.map((x, k) => mezclar(x, pesos[k], q)); }
+    ultV = vista; ultE = est; ultP = pesos;
     const w = encuadrar(vista);
     pintar(est);
+    window.__plano = { s: estado, pesos, t, n: Math.round(t) };
     const n = Math.round(t);
     if (n !== ultimo) {
       ultimo = n;
