@@ -3,14 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script>(function(){var q=/[?&]luz=(alba|dia|tarde|noche)/.exec(location.search),h=new Date().getHours();document.documentElement.dataset.luz=q?q[1]:h>=21||h<7?"noche":h>=18?"tarde":h<10?"alba":"dia";})();</script>
   <title>Proyectos · Pelayo Naredo</title>
-  <meta name="description" content="Proyectos de Pelayo Naredo: Glassbar, PocketCode, un mod gráfico con WebGL, NanamiTV, AGP y las webs anteriores." />
+  <meta name="description" content="Proyectos de Pelayo Naredo: Glassbar para Windows 11, PocketCode para Android, NanamiTV para Android TV, un mod de luces para PokéSurvivor, AGP y sus primeras webs." />
   <meta name="author" content="Pelayo Naredo" />
   <link rel="canonical" href="https://www.pelayonaredo.es/projects/" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://www.pelayonaredo.es/projects/" />
   <meta property="og:title" content="Proyectos · Pelayo Naredo" />
-  <meta property="og:description" content="Proyectos de Pelayo Naredo: Glassbar, PocketCode, un mod gráfico con WebGL, NanamiTV, AGP y las webs anteriores." />
+  <meta property="og:description" content="Proyectos de Pelayo Naredo: Glassbar para Windows 11, PocketCode para Android, NanamiTV para Android TV, un mod de luces para PokéSurvivor, AGP y sus primeras webs." />
+  <meta property="og:image" content="https://www.pelayonaredo.es/images/proyectos/glassbar-escritorio.webp" />
   <meta name="theme-color" content="#eef0eb" />
   <link rel="icon" href="../favicon.ico" sizes="32x32" />
   <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
@@ -20,8 +22,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../css/sitio.css" />
 </head>
-<body>
-  <canvas class="lineas" data-alturas="../images/mapa/" aria-hidden="true"></canvas>
+<body class="con-plano">
   <a class="saltar" href="#contenido">Saltar al contenido</a>
 
   <header class="cabecera cabecera--fija">
@@ -37,106 +38,159 @@
     </nav>
   </header>
 
-  <div class="hoja">
-  <main id="contenido" data-forma="flujo">
-    <div class="envoltura">
-      <header class="portadilla">
+  <main id="contenido" class="plano taller">
+    <!-- el banco de maquetas: cada proyecto en su colina, despiezado al llegar (lo pinta proyectos3d.js) -->
+    <div class="plano__escena">
+      <div class="plano__ventana" aria-hidden="true"></div>
+      <div class="plano__cajetin" aria-hidden="true">
+        <p><span>Plano</span><b>Banco de maquetas</b></p>
+        <p><span>Vista</span><b class="plano__vista">Conjunto</b></p>
+        <p><span>Año</span><b class="plano__ano">2023–2026</b></p>
+        <p><span>Lámina</span><b class="plano__hoja">00 / 06</b></p>
+      </div>
+    </div>
+
+    <div class="plano__columna">
+      <header class="plano__intro" data-estado="0">
         <p class="migas"><a href="../">Inicio</a> / Proyectos</p>
-        <h1 class="titulo-seccion">Proyectos</h1>
-        <p class="entradilla">Lo más reciente está en la portada. Aquí también están las webs con las que empecé, con capturas.</p>
+        <h1>Proyectos</h1>
+        <p class="entradilla">Lo que he construido entre 2023 y 2026: apps nativas para Windows, Android y Android TV, un mod gráfico para un juego de navegador, una app de gestión para tres plataformas y mis primeras webs.</p>
+        <ol class="plano__indice">
+          <li><a href="#glassbar"><span>01</span><b>Glassbar</b><i>Windows 11</i></a></li>
+          <li><a href="#pocketcode"><span>02</span><b>PocketCode</b><i>Android</i></a></li>
+          <li><a href="#luces"><span>03</span><b>Luces y sombras</b><i>Navegador</i></a></li>
+          <li><a href="#nanamitv"><span>04</span><b>NanamiTV</b><i>Android TV</i></a></li>
+          <li><a href="#agp"><span>05</span><b>AGP</b><i>Web, Android e iOS</i></a></li>
+          <li><a href="#webs"><span>06</span><b>Las primeras webs</b><i>2023</i></a></li>
+        </ol>
+        <p class="plano__bajar">Baja para verlos</p>
       </header>
 
-      <section class="seccion seccion--corta" aria-labelledby="t-recientes">
-        <h2 class="titulo-bloque" id="t-recientes">Recientes</h2>
-        <ul class="lista-recientes">
-          <li><a href="../#glassbar"><b>Glassbar</b><span>Barra de menú para Windows 11 · Rust, Win32, Direct2D</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 8h10m0 0L9 4m4 4-4 4"/></svg></a></li>
-          <li><a href="../#pocketcode"><b>PocketCode</b><span>Entorno de programación para Android · Kotlin, Compose</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 8h10m0 0L9 4m4 4-4 4"/></svg></a></li>
-          <li><a href="../#luces"><b>Luces y sombras</b><span>Mod gráfico para un juego de navegador · WebGL</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 8h10m0 0L9 4m4 4-4 4"/></svg></a></li>
-          <li><a href="../#nanamitv"><b>NanamiTV</b><span>App de vídeo para Android TV · Kotlin, Compose for TV</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 8h10m0 0L9 4m4 4-4 4"/></svg></a></li>
-          <li><a href="./agp/"><b>AGP</b><span>Gestión para pequeñas empresas · React Native, Node.js</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 8h10m0 0L9 4m4 4-4 4"/></svg></a></li>
-        </ul>
-      </section>
-
-      <section class="seccion seccion--corta" aria-labelledby="t-webs">
-        <h2 class="titulo-bloque" id="t-webs">Las primeras webs</h2>
-
-      <article class="proyecto" id="et-gijon">
-        <div class="proyecto__cabeza">
-          <h2 class="proyecto__nombre"><svg viewBox="0 0 10 9" aria-hidden="true"><path d="M5 .6 9.4 8.4H.6Z"/></svg>ET Gijón Acompaña</h2>
-          <ul class="proyecto__datos"><li>2023</li><li>Web institucional</li></ul>
+      <article class="lamina" id="glassbar" data-estado="1">
+        <p class="lamina__ref"><span class="lamina__globo">1</span>Lámina 01 · 2026<i>Windows 11</i></p>
+        <h2>Glassbar</h2>
+        <p class="lamina__texto">Una barra de menú al estilo de macOS para Windows 11, nativa y en un único .exe pequeño. Tiene una isla dinámica con la música que suena, centro de control, paneles de wifi, bluetooth y tiempo, calendario, buscador propio y widgets de escritorio pintados en la GPU.</p>
+        <p class="lamina__texto lamina__texto--menor"><strong>Lo difícil:</strong> que se porte como parte del sistema. Reserva su hueco en pantalla como AppBar y lo recupera tras suspender, bloquear, cambiar de monitor o de escala, o reiniciar el Explorador. Sin Electron ni WebView: todo con Win32 y Direct2D.</p>
+        <ul class="etiquetas"><li>Rust</li><li>Win32</li><li>Direct2D</li></ul>
+        <div class="lamina__fotos lamina__capturas">
+          <a class="lc--ancha" href="../images/proyectos/glassbar-escritorio.webp" data-visor="glassbar" data-pie="Glassbar · el escritorio con la barra, la isla y los widgets"><img src="../images/proyectos/glassbar-escritorio.webp" width="1600" height="812" loading="lazy" alt="Escritorio de Windows con Glassbar: barra superior, isla con la música, widgets de sistema, música, móvil, calendario, tiempo y almacenamiento." /><span>01</span></a>
+          <a href="../images/proyectos/glassbar-isla.webp" data-visor="glassbar" data-pie="Glassbar · la isla abierta con la canción que suena"><img src="../images/proyectos/glassbar-isla.webp" width="617" height="284" loading="lazy" alt="La isla de Glassbar abierta como tarjeta con la canción que suena." /><span>02</span></a>
+          <a href="../images/proyectos/glassbar-centro-control.webp" data-visor="glassbar" data-pie="Glassbar · el centro de control"><img src="../images/proyectos/glassbar-centro-control.webp" width="510" height="752" loading="lazy" alt="Centro de control de Glassbar con wifi, bluetooth, volumen y brillo." /><span>03</span></a>
         </div>
-        <div class="proyecto__cuerpo">
-          <div class="proyecto__texto">
+        <div class="proyecto__enlaces">
+          <a class="enlace-flecha" href="https://github.com/PelayoNaredo/glassbar" target="_blank" rel="noopener">Código en GitHub <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 8h10m0 0L9 4m4 4-4 4"/></svg></a>
+          <a class="enlace-flecha" href="https://glassbar.pages.dev" target="_blank" rel="noopener">Web y descarga <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 8h10m0 0L9 4m4 4-4 4"/></svg></a>
+        </div>
+      </article>
+
+      <article class="lamina" id="pocketcode" data-estado="2">
+        <p class="lamina__ref"><span class="lamina__globo">2</span>Lámina 02 · 2025–2026<i>Android</i></p>
+        <h2>PocketCode</h2>
+        <p class="lamina__texto">Un entorno de programación completo para el móvil: editor con LSP, terminal con SSH y SFTP, Git, base de datos PostgreSQL embebida, probador de APIs y un asistente de IA que funciona con tus propias claves.</p>
+        <p class="lamina__texto lamina__texto--menor"><strong>Lo difícil:</strong> ejecutar código sin conexión dentro de una app Android. Python, Ruby y PHP van compilados a WebAssembly, y Node.js y un compilador de C viajan dentro del APK. Y tenerlo todo en una app que no se arrastra en un móvil normal.</p>
+        <ul class="etiquetas"><li>Kotlin</li><li>Compose</li><li>Hilt</li><li>WebAssembly</li><li>JGit</li><li>LSP</li></ul>
+        <div class="lamina__fotos lamina__capturas">
+          <a href="../images/proyectos/pocketcode-editor.webp" data-visor="pocketcode" data-pie="PocketCode · el editor"><img src="../images/proyectos/pocketcode-editor.webp" width="640" height="1424" loading="lazy" alt="Editor de PocketCode con un index.html abierto y resaltado de sintaxis." /><span>01</span></a>
+          <a href="../images/proyectos/pocketcode-chat.webp" data-visor="pocketcode" data-pie="PocketCode · el asistente de IA"><img src="../images/proyectos/pocketcode-chat.webp" width="640" height="1424" loading="lazy" alt="Chat del asistente de IA de PocketCode." /><span>02</span></a>
+          <a href="../images/proyectos/pocketcode-terminal.webp" data-visor="pocketcode" data-pie="PocketCode · la terminal"><img src="../images/proyectos/pocketcode-terminal.webp" width="640" height="1424" loading="lazy" alt="Terminal local de PocketCode." /><span>03</span></a>
+        </div>
+        <div class="proyecto__enlaces">
+          <a class="enlace-flecha" href="https://www.pocketcodeapp.com/es" target="_blank" rel="noopener">pocketcodeapp.com <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 8h10m0 0L9 4m4 4-4 4"/></svg></a>
+        </div>
+      </article>
+
+      <article class="lamina" id="luces" data-estado="3">
+        <p class="lamina__ref"><span class="lamina__globo">3</span>Lámina 03 · 2026<i>Navegador</i></p>
+        <h2>Luces y sombras</h2>
+        <p class="lamina__texto">Un mod gráfico gratuito para PokéSurvivor, un juego de navegador. Añade luz en tiempo real con shaders WebGL: sombras, luz que rebota, reflejos en el agua, niebla, clima y un ambiente distinto en cada zona. Funciona en Chrome, Edge, Brave y Opera.</p>
+        <p class="lamina__texto lamina__texto--menor"><strong>Lo difícil:</strong> pintar luz y sombra encima de un juego que no es mío, desde una extensión, sin cambiar cómo se juega.</p>
+        <ul class="etiquetas"><li>JavaScript</li><li>WebGL</li><li>GLSL</li></ul>
+        <div class="lamina__fotos lamina__capturas">
+          <a href="../images/proyectos/luces-antes.webp" data-visor="luces" data-pie="PokéSurvivor con sus gráficos originales"><img src="../images/proyectos/luces-antes.webp" width="1280" height="720" loading="lazy" alt="PokéSurvivor con sus gráficos originales, en el bosque." /><span>Antes</span></a>
+          <a href="../images/proyectos/luces-despues.webp" data-visor="luces" data-pie="La misma escena con Luces y sombras"><img src="../images/proyectos/luces-despues.webp" width="1280" height="720" loading="lazy" alt="La misma escena con la extensión: sombras reales, luz de los ataques y agua con reflejos." /><span>Después</span></a>
+        </div>
+        <div class="proyecto__enlaces">
+          <a class="enlace-flecha" href="https://github.com/PelayoNaredo/pokesurvivor-luces" target="_blank" rel="noopener">Código y descarga <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 8h10m0 0L9 4m4 4-4 4"/></svg></a>
+        </div>
+      </article>
+
+      <article class="lamina" id="nanamitv" data-estado="4">
+        <p class="lamina__ref"><span class="lamina__globo">4</span>Lámina 04 · 2026<i>Android TV</i></p>
+        <h2>NanamiTV</h2>
+        <p class="lamina__texto">Una app de vídeo para Android TV que reescribí de React Native a Kotlin nativo con Compose for TV y Media3. Se maneja entera con el mando: portada, fichas, temporadas, búsqueda y «seguir viendo».</p>
+        <p class="lamina__texto lamina__texto--menor"><strong>Lo difícil:</strong> el foco con el mando a distancia y la reproducción en streaming. En React Native los resolvía con parches y un WebView; en nativo van con el sistema de foco de Compose y ExoPlayer. El backend, también mío, hace el trabajo pesado.</p>
+        <ul class="etiquetas"><li>Kotlin</li><li>Compose for TV</li><li>Media3</li><li>Node.js</li></ul>
+      </article>
+
+      <article class="lamina" id="agp" data-estado="5">
+        <p class="lamina__ref"><span class="lamina__globo">5</span>Lámina 05 · 2025<i>Web, Android e iOS</i></p>
+        <h2>AGP</h2>
+        <p class="lamina__texto">Gestión para pequeñas empresas en una sola app: punto de venta, inventario y proveedores, empleados y cuentas. Una base de código para tres plataformas.</p>
+        <ul class="etiquetas"><li>React Native</li><li>Expo</li><li>Node.js</li><li>Express</li><li>PostgreSQL</li></ul>
+        <div class="lamina__fotos lamina__capturas">
+          <a class="lc--ancha" href="../images/proyectos/agp-mockup.webp" data-visor="agp" data-pie="AGP en Android, en la web y en iPhone"><img src="../images/proyectos/agp-mockup.webp" width="1271" height="510" loading="lazy" alt="AGP en móvil Android, en el portátil y en iPhone." /><span>01</span></a>
+        </div>
+        <div class="proyecto__enlaces">
+          <a class="enlace-flecha" href="./agp/">Ver el proyecto con vídeos <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 8h10m0 0L9 4m4 4-4 4"/></svg></a>
+        </div>
+      </article>
+
+      <section class="lamina lamina--webs" id="webs" data-estado="6" aria-labelledby="t-webs">
+        <p class="lamina__ref"><span class="lamina__globo">6</span>Lámina 06 · 2023<i>Web</i></p>
+        <h2 id="t-webs">Las primeras webs</h2>
+        <p class="lamina__texto">Cuatro webs de 2023, con HTML, CSS y JavaScript, y PHP con MySQL.</p>
+        <div class="webs">
+          <article class="web" id="et-gijon">
+            <h3>ET Gijón Acompaña <span>Web institucional</span></h3>
             <p>La web de la escuela taller donde hice los certificados: noticias, calendario de eventos, proyectos, galería de imágenes y formulario de contacto.</p>
             <ul class="etiquetas"><li>HTML</li><li>CSS</li><li>PHP</li><li>JavaScript</li></ul>
-          </div>
-          <div class="proyecto__media miniaturas">
-            <a href="../images/proyectos/proy-et.webp" data-visor="et-gijon" data-pie="ET Gijón Acompaña · captura 1"><img src="../images/proyectos/proy-et.webp" loading="lazy" alt="ET Gijón Acompaña: captura 1" /></a>
-            <a href="../images/proyectos/proy-et1.webp" data-visor="et-gijon" data-pie="ET Gijón Acompaña · captura 2"><img src="../images/proyectos/proy-et1.webp" loading="lazy" alt="ET Gijón Acompaña: captura 2" /></a>
-            <a href="../images/proyectos/proy-et2.webp" data-visor="et-gijon" data-pie="ET Gijón Acompaña · captura 3"><img src="../images/proyectos/proy-et2.webp" loading="lazy" alt="ET Gijón Acompaña: captura 3" /></a>
-            <a href="../images/proyectos/proy-et3.webp" data-visor="et-gijon" data-pie="ET Gijón Acompaña · captura 4"><img src="../images/proyectos/proy-et3.webp" loading="lazy" alt="ET Gijón Acompaña: captura 4" /></a>
-            <a href="../images/proyectos/proy-et4.webp" data-visor="et-gijon" data-pie="ET Gijón Acompaña · captura 5"><img src="../images/proyectos/proy-et4.webp" loading="lazy" alt="ET Gijón Acompaña: captura 5" /></a>
-            <a href="../images/proyectos/proy-et5.webp" data-visor="et-gijon" data-pie="ET Gijón Acompaña · captura 6"><img src="../images/proyectos/proy-et5.webp" loading="lazy" alt="ET Gijón Acompaña: captura 6" /></a>
-          </div>
-        </div>
-      </article>
-
-      <article class="proyecto" id="playas">
-        <div class="proyecto__cabeza">
-          <h2 class="proyecto__nombre"><svg viewBox="0 0 10 9" aria-hidden="true"><path d="M5 .6 9.4 8.4H.6Z"/></svg>Gijón Playas</h2>
-          <ul class="proyecto__datos"><li>2023</li><li>Módulo para una web municipal</li></ul>
-        </div>
-        <div class="proyecto__cuerpo">
-          <div class="proyecto__texto">
+            <div class="web__fotos">
+              <a href="../images/proyectos/proy-et.webp" data-visor="et-gijon" data-pie="ET Gijón Acompaña · captura 1"><img src="../images/proyectos/proy-et.webp" loading="lazy" alt="ET Gijón Acompaña: captura 1" /></a>
+              <a href="../images/proyectos/proy-et1.webp" data-visor="et-gijon" data-pie="ET Gijón Acompaña · captura 2"><img src="../images/proyectos/proy-et1.webp" loading="lazy" alt="ET Gijón Acompaña: captura 2" /></a>
+              <a href="../images/proyectos/proy-et2.webp" data-visor="et-gijon" data-pie="ET Gijón Acompaña · captura 3"><img src="../images/proyectos/proy-et2.webp" loading="lazy" alt="ET Gijón Acompaña: captura 3" /></a>
+              <a href="../images/proyectos/proy-et3.webp" data-visor="et-gijon" data-pie="ET Gijón Acompaña · captura 4"><img src="../images/proyectos/proy-et3.webp" loading="lazy" alt="ET Gijón Acompaña: captura 4" /></a>
+              <a href="../images/proyectos/proy-et4.webp" data-visor="et-gijon" data-pie="ET Gijón Acompaña · captura 5"><img src="../images/proyectos/proy-et4.webp" loading="lazy" alt="ET Gijón Acompaña: captura 5" /></a>
+              <a href="../images/proyectos/proy-et5.webp" data-visor="et-gijon" data-pie="ET Gijón Acompaña · captura 6"><img src="../images/proyectos/proy-et5.webp" loading="lazy" alt="ET Gijón Acompaña: captura 6" /></a>
+            </div>
+          </article>
+          <article class="web" id="playas">
+            <h3>Gijón Playas <span>Módulo para una web municipal</span></h3>
             <p>Módulo para la web del Ayuntamiento de Gijón con el estado de las playas en tiempo real: banderas por zonas, recomendaciones sanitarias, alertas para bañistas y búsqueda por playa.</p>
             <ul class="etiquetas"><li>HTML</li><li>CSS</li><li>JavaScript</li></ul>
-          </div>
-          <div class="proyecto__media miniaturas">
-            <a href="../images/proyectos/proy-playas.webp" data-visor="playas" data-pie="Gijón Playas · estado de las playas"><img src="../images/proyectos/proy-playas.webp" loading="lazy" alt="Gijón Playas: estado de las playas" /></a>
-          </div>
-        </div>
-      </article>
-
-      <article class="proyecto" id="turismo">
-        <div class="proyecto__cabeza">
-          <h2 class="proyecto__nombre"><svg viewBox="0 0 10 9" aria-hidden="true"><path d="M5 .6 9.4 8.4H.6Z"/></svg>Puntos de interés turístico</h2>
-          <ul class="proyecto__datos"><li>2023</li><li>App web de turismo</li></ul>
-        </div>
-        <div class="proyecto__cuerpo">
-          <div class="proyecto__texto">
+            <div class="web__fotos">
+              <a href="../images/proyectos/proy-playas.webp" data-visor="playas" data-pie="Gijón Playas · estado de las playas"><img src="../images/proyectos/proy-playas.webp" loading="lazy" alt="Gijón Playas: estado de las playas" /></a>
+            </div>
+          </article>
+          <article class="web" id="turismo">
+            <h3>Puntos de interés turístico <span>App web de turismo</span></h3>
             <p>App web de promoción turística con mapas interactivos, galería y datos abiertos, pensada primero para el móvil.</p>
             <ul class="etiquetas"><li>HTML</li><li>CSS</li><li>JavaScript</li><li>Datos abiertos</li></ul>
-          </div>
-          <div class="proyecto__media miniaturas">
-            <a href="../images/proyectos/proy-turist.webp" data-visor="turismo" data-pie="Puntos de interés turístico · captura 1"><img src="../images/proyectos/proy-turist.webp" loading="lazy" alt="Puntos de interés turístico: captura 1" /></a>
-            <a href="../images/proyectos/proy-turist1.webp" data-visor="turismo" data-pie="Puntos de interés turístico · captura 2"><img src="../images/proyectos/proy-turist1.webp" loading="lazy" alt="Puntos de interés turístico: captura 2" /></a>
-            <a href="../images/proyectos/proy-turist2.webp" data-visor="turismo" data-pie="Puntos de interés turístico · captura 3"><img src="../images/proyectos/proy-turist2.webp" loading="lazy" alt="Puntos de interés turístico: captura 3" /></a>
-            <a href="../images/proyectos/proy-turist3.webp" data-visor="turismo" data-pie="Puntos de interés turístico · captura 4"><img src="../images/proyectos/proy-turist3.webp" loading="lazy" alt="Puntos de interés turístico: captura 4" /></a>
-            <a href="../images/proyectos/proy-turist4.webp" data-visor="turismo" data-pie="Puntos de interés turístico · captura 5"><img src="../images/proyectos/proy-turist4.webp" loading="lazy" alt="Puntos de interés turístico: captura 5" /></a>
-            <a href="../images/proyectos/proy-turist5.webp" data-visor="turismo" data-pie="Puntos de interés turístico · captura 6"><img src="../images/proyectos/proy-turist5.webp" loading="lazy" alt="Puntos de interés turístico: captura 6" /></a>
-          </div>
-        </div>
-      </article>
-
-      <article class="proyecto" id="workshifts">
-        <div class="proyecto__cabeza">
-          <h2 class="proyecto__nombre"><svg viewBox="0 0 10 9" aria-hidden="true"><path d="M5 .6 9.4 8.4H.6Z"/></svg>WorkShifts</h2>
-          <ul class="proyecto__datos"><li>2023</li><li>Gestión de turnos</li></ul>
-        </div>
-        <div class="proyecto__cuerpo">
-          <div class="proyecto__texto">
+            <div class="web__fotos">
+              <a href="../images/proyectos/proy-turist.webp" data-visor="turismo" data-pie="Puntos de interés turístico · captura 1"><img src="../images/proyectos/proy-turist.webp" loading="lazy" alt="Puntos de interés turístico: captura 1" /></a>
+              <a href="../images/proyectos/proy-turist1.webp" data-visor="turismo" data-pie="Puntos de interés turístico · captura 2"><img src="../images/proyectos/proy-turist1.webp" loading="lazy" alt="Puntos de interés turístico: captura 2" /></a>
+              <a href="../images/proyectos/proy-turist2.webp" data-visor="turismo" data-pie="Puntos de interés turístico · captura 3"><img src="../images/proyectos/proy-turist2.webp" loading="lazy" alt="Puntos de interés turístico: captura 3" /></a>
+              <a href="../images/proyectos/proy-turist3.webp" data-visor="turismo" data-pie="Puntos de interés turístico · captura 4"><img src="../images/proyectos/proy-turist3.webp" loading="lazy" alt="Puntos de interés turístico: captura 4" /></a>
+              <a href="../images/proyectos/proy-turist4.webp" data-visor="turismo" data-pie="Puntos de interés turístico · captura 5"><img src="../images/proyectos/proy-turist4.webp" loading="lazy" alt="Puntos de interés turístico: captura 5" /></a>
+              <a href="../images/proyectos/proy-turist5.webp" data-visor="turismo" data-pie="Puntos de interés turístico · captura 6"><img src="../images/proyectos/proy-turist5.webp" loading="lazy" alt="Puntos de interés turístico: captura 6" /></a>
+            </div>
+          </article>
+          <article class="web" id="workshifts">
+            <h3>WorkShifts <span>Gestión de turnos</span></h3>
             <p>Aplicación web para gestionar empleados y sus turnos.</p>
             <ul class="etiquetas"><li>PHP</li><li>MySQL</li><li>Bootstrap</li></ul>
-          </div>
-          <div class="proyecto__media miniaturas">
-            <a href="../images/proyectos/proy-shifts.webp" data-visor="workshifts" data-pie="WorkShifts · captura 1"><img src="../images/proyectos/proy-shifts.webp" loading="lazy" alt="WorkShifts: captura 1" /></a>
-            <a href="../images/proyectos/proy-shifts1.webp" data-visor="workshifts" data-pie="WorkShifts · captura 2"><img src="../images/proyectos/proy-shifts1.webp" loading="lazy" alt="WorkShifts: captura 2" /></a>
-            <a href="../images/proyectos/proy-shifts2.webp" data-visor="workshifts" data-pie="WorkShifts · captura 3"><img src="../images/proyectos/proy-shifts2.webp" loading="lazy" alt="WorkShifts: captura 3" /></a>
-            <a href="../images/proyectos/proy-shifts3.webp" data-visor="workshifts" data-pie="WorkShifts · captura 4"><img src="../images/proyectos/proy-shifts3.webp" loading="lazy" alt="WorkShifts: captura 4" /></a>
-            <a href="../images/proyectos/proy-shifts4.webp" data-visor="workshifts" data-pie="WorkShifts · captura 5"><img src="../images/proyectos/proy-shifts4.webp" loading="lazy" alt="WorkShifts: captura 5" /></a>
-          </div>
+            <div class="web__fotos">
+              <a href="../images/proyectos/proy-shifts.webp" data-visor="workshifts" data-pie="WorkShifts · captura 1"><img src="../images/proyectos/proy-shifts.webp" loading="lazy" alt="WorkShifts: captura 1" /></a>
+              <a href="../images/proyectos/proy-shifts1.webp" data-visor="workshifts" data-pie="WorkShifts · captura 2"><img src="../images/proyectos/proy-shifts1.webp" loading="lazy" alt="WorkShifts: captura 2" /></a>
+              <a href="../images/proyectos/proy-shifts2.webp" data-visor="workshifts" data-pie="WorkShifts · captura 3"><img src="../images/proyectos/proy-shifts2.webp" loading="lazy" alt="WorkShifts: captura 3" /></a>
+              <a href="../images/proyectos/proy-shifts3.webp" data-visor="workshifts" data-pie="WorkShifts · captura 4"><img src="../images/proyectos/proy-shifts3.webp" loading="lazy" alt="WorkShifts: captura 4" /></a>
+              <a href="../images/proyectos/proy-shifts4.webp" data-visor="workshifts" data-pie="WorkShifts · captura 5"><img src="../images/proyectos/proy-shifts4.webp" loading="lazy" alt="WorkShifts: captura 5" /></a>
+            </div>
+          </article>
         </div>
-      </article>
+        <div class="piezas__acciones">
+          <a class="boton boton--ruta" href="mailto:naredo43@gmail.com?subject=Un%20proyecto">Cuéntame tu proyecto</a>
+          <a class="boton" href="../#contacto">Otras formas de contacto</a>
+        </div>
       </section>
     </div>
   </main>
@@ -147,9 +201,9 @@
       <p><a href="../">Volver al inicio</a></p>
     </div>
   </footer>
-  </div>
 
-  <script src="../js/lineas.js" defer></script>
+  <script src="../js/c3d-motor.js" defer></script>
+  <script src="../js/proyectos3d.js" defer></script>
   <script src="../js/sitio.js" defer></script>
 </body>
 </html>

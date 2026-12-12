@@ -247,7 +247,8 @@
 
   /* ---------- de la malla a lo que se pinta ---------- */
   // suelda vértices repetidos y saca aristas (con las normales de sus dos caras) y los cortes por los planos pedidos
-  function preparar(malla, cortes) {
+  // sinAristas: solo las líneas de adorno (el terreno: tapa lo de detrás, pero sus curvas de nivel son las que se dibujan)
+  function preparar(malla, cortes, sinAristas) {
     const v0 = malla.v, mapa = new Map(), v = [], re = new Int32Array(v0.length / 3);
     for (let i = 0; i < v0.length; i += 3) {
       const k = Math.round(v0[i] * 500) + "," + Math.round(v0[i + 1] * 500) + "," + Math.round(v0[i + 2] * 500);
@@ -276,7 +277,7 @@
     const pon = (a, b, n1, n2, tipo) => L.push(a[0], a[1], a[2], b[0], b[1], b[2], n1[0], n1[1], n1[2], n2[0], n2[1], n2[2], tipo);
     const P = (i) => [v[i * 3], v[i * 3 + 1], v[i * 3 + 2]], N = (f) => [nrm[f * 3], nrm[f * 3 + 1], nrm[f * 3 + 2]];
     let sueltas = 0;
-    for (const e of ar.values()) {
+    if (!sinAristas) for (const e of ar.values()) {
       const n1 = N(e[2]);
       if (e.length < 4) { sueltas++; pon(P(e[0]), P(e[1]), n1, [-n1[0], -n1[1], -n1[2]], 1); continue; }
       const n2 = N(e[3]), d = n1[0] * n2[0] + n1[1] * n2[1] + n1[2] * n2[2];
@@ -304,7 +305,7 @@
 
   /* ---------- sombreadores ---------- */
   const RECORTE = `
-uniform vec3 uClip; uniform vec4 uCil; uniform vec3 uCMin[4]; uniform vec3 uCMax[4]; uniform int uNC; uniform float uAlfa;
+uniform vec3 uClip; uniform vec4 uCil; uniform vec3 uCMin[4]; uniform vec3 uCMax[4]; uniform int uNC; uniform float uAlfa; uniform vec4 uDisco; uniform float uDiscoE;
 float trama(vec2 p) {
   const float B[16] = float[16](0., 8., 2., 10., 12., 4., 14., 6., 3., 11., 1., 9., 15., 7., 13., 5.);
   vec2 q = floor(mod(p, 4.));
@@ -316,6 +317,8 @@ void recortar(vec3 L) {
   if (uCil.w > .5 && L.x > uCil.x && L.x < uCil.y && length(L.yz) < uCil.z) discard;
   for (int i = 0; i < 4; i++) { if (i >= uNC) break; if (all(greaterThan(L, uCMin[i])) && all(lessThan(L, uCMax[i]))) discard; }
   if (uAlfa < .999 && uAlfa <= trama(gl_FragCoord.xy)) discard;
+  // isla: más allá de un óvalo en planta, lo pintado se deshace en trama hasta desaparecer
+  if (uDisco.w > 0.) { float r = length((L.xz - uDisco.xy) * vec2(1., uDiscoE)), k = 1. - smoothstep(uDisco.z, uDisco.w, r); if (k < .999 && k <= trama(gl_FragCoord.xy + 1.5)) discard; }
 }`;
   const VS_R = `#version 300 es
 layout(location=0) in vec3 aPos;
@@ -391,6 +394,31 @@ void main() {
   o = vec4(uColor, 1.);
 }`;
 
+  // capturas sobre las piezas: un cuadrilátero con la imagen. Sin revelar es una trama de puntos de tinta, como un grabado; revelada, la imagen
+  const VS_T = `#version 300 es
+layout(location=0) in vec3 aPos;
+uniform mat4 uM, uVP; uniform vec3 uTO, uTU, uTV;
+out vec3 vL; out vec2 vUV;
+void main() { vec3 p = uTO + uTU * aPos.x + uTV * aPos.y; vL = p; vUV = aPos.xy; gl_Position = uVP * (uM * vec4(p, 1.)); }`;
+  const FS_T = `#version 300 es
+precision highp float;
+in vec3 vL; in vec2 vUV;
+${RECORTE}
+uniform sampler2D uTex; uniform vec4 uRec; uniform vec2 uRej; uniform float uRev, uNoche; uniform vec3 uPapel, uTinta;
+out vec4 o;
+void main() {
+  recortar(vL);
+  vec2 uv = vec2(mix(uRec.x, uRec.z, vUV.x), mix(uRec.w, uRec.y, vUV.y));
+  vec3 c = texture(uTex, uv).rgb;
+  vec3 m = textureLod(uTex, uv, 3.).rgb;
+  float l = dot(m, vec3(.299, .587, .114)), k = uNoche > .5 ? l : 1. - l;
+  vec2 g = vUV * uRej, q = fract(g) - .5;
+  float aa = length(fwidth(g)) * .7, r = sqrt(clamp(k * 1.15 - .04, 0., 1.)) * .6;
+  float pt = 1. - smoothstep(r - aa, r + aa, length(q));
+  vec3 tr = mix(uPapel, uTinta, pt * .9);
+  o = vec4(mix(tr, c, uRev), 1.);
+}`;
+
   /* ---------- el motor ---------- */
   class Motor {
     constructor(lienzo) {
@@ -399,6 +427,7 @@ void main() {
       this.lienzo = lienzo;
       this.pr = this.programa(VS_R, FS_R);
       this.pl = this.programa(VS_L, FS_L);
+      this.pt = this.programa(VS_T, FS_T);
       // cuadrado unidad: la tapa de los cortes
       this.vaoTapa = gl.createVertexArray(); gl.bindVertexArray(this.vaoTapa);
       gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -409,6 +438,7 @@ void main() {
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, -1, 0, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
       gl.bindVertexArray(null);
       this.vacio = { cil: [0, 0, 0, 0], cmin: new Float32Array(12), cmax: new Float32Array(12), nc: 0 };
+      this.sinDisco = [0, 0, 0, 0];
     }
     programa(vs, fs) {
       const gl = this.gl, p = gl.createProgram();
@@ -424,8 +454,8 @@ void main() {
       return { p, u };
     }
     // sube una malla; cortes: planos [eje, posición, tipo de línea] de los que se quiere el contorno de la sección
-    pieza(malla, cortes = [], dinamica = false) {
-      const gl = this.gl, h = { vao: gl.createVertexArray(), vaoL: gl.createVertexArray(), bv: gl.createBuffer(), bi: gl.createBuffer(), bl: gl.createBuffer(), cortes, uso: dinamica ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW };
+    pieza(malla, cortes = [], dinamica = false, sinAristas = false) {
+      const gl = this.gl, h = { vao: gl.createVertexArray(), vaoL: gl.createVertexArray(), bv: gl.createBuffer(), bi: gl.createBuffer(), bl: gl.createBuffer(), cortes, sinAristas, uso: dinamica ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW };
       gl.bindVertexArray(h.vao);
       gl.bindBuffer(gl.ARRAY_BUFFER, h.bv); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, h.bi);
@@ -442,7 +472,7 @@ void main() {
       [[1, 3, 0], [2, 3, 12], [3, 3, 24], [4, 3, 36], [5, 1, 48]].forEach(([loc, n, off]) => { gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, gl.FLOAT, false, 52, off); gl.vertexAttribDivisor(loc, 1); });
     }
     rehacer(h, malla) {
-      const gl = this.gl, d = preparar(malla, h.cortes);
+      const gl = this.gl, d = preparar(malla, h.cortes, h.sinAristas);
       gl.bindVertexArray(null);
       gl.bindBuffer(gl.ARRAY_BUFFER, h.bv); gl.bufferData(gl.ARRAY_BUFFER, d.v, h.uso);
       gl.bindVertexArray(h.vao); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, d.t, h.uso); gl.bindVertexArray(null);
@@ -457,6 +487,26 @@ void main() {
       this.vaoLineas(h.vaoL, h.bl); gl.bindVertexArray(null);
       return h;
     }
+    // una imagen, un lienzo o un vídeo hecho textura; con «vivo» (vídeo, lienzo que cambia) se vuelve a subir con actualizar()
+    textura(fuente, vivo = false) {
+      const gl = this.gl, t = { tx: gl.createTexture(), listo: false, vivo, fuente, w: 1, h: 1 };
+      gl.bindTexture(gl.TEXTURE_2D, t.tx);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      const an = gl.getExtension("EXT_texture_filter_anisotropic");
+      if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+      return t;
+    }
+    actualizar(t) {
+      const gl = this.gl, f = t.fuente;
+      const w = f.videoWidth || f.naturalWidth || f.width, h = f.videoHeight || f.naturalHeight || f.height;
+      if (!w || !h) return false;
+      gl.bindTexture(gl.TEXTURE_2D, t.tx);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, f);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      t.w = w; t.h = h; t.listo = true;
+      return true;
+    }
     subirLineas(h) { const gl = this.gl; gl.bindBuffer(gl.ARRAY_BUFFER, h.bl); gl.bufferSubData(gl.ARRAY_BUFFER, 0, h.datos, 0, h.nL * 13); }
     recorte(u, d) {
       const gl = this.gl, hu = d.huecos || this.vacio;
@@ -465,6 +515,7 @@ void main() {
       gl.uniform4fv(u.uCil, hu.cil); gl.uniform1i(u.uNC, hu.nc);
       if (hu.nc) { gl.uniform3fv(u.uCMin, hu.cmin); gl.uniform3fv(u.uCMax, hu.cmax); }
       gl.uniform1f(u.uAlfa, d.alfa === undefined ? 1 : d.alfa);
+      gl.uniform4fv(u.uDisco, d.disco || this.sinDisco); gl.uniform1f(u.uDiscoE, d.discoE || 1);
     }
     // qué elemento de la lista hay bajo un punto (nx, ny de -1 a 1): se pinta ese único píxel, con un color por elemento
     elegir(e, nx, ny) {
@@ -487,7 +538,7 @@ void main() {
       gl.useProgram(this.pr.p);
       gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3fv(u.uOjo, e.ojo); gl.uniform3fv(u.uLuz, e.luz); gl.uniform1f(u.uTapa, 0);
       e.lista.forEach((d, i) => {
-        if (!d.h.nI || i > 253 || (d.alfa !== undefined && d.alfa < 0.6)) return;
+        if (!d.h.nI || d.oculto || i > 253 || (d.alfa !== undefined && d.alfa < 0.6)) return;
         this.recorte(u, d); gl.uniform1f(u.uAlfa, 1);
         const c = [(i + 1) / 255, 0, 1]; gl.uniform3fv(u.uColor, c); gl.uniform3fv(u.uSombra, c);
         gl.bindVertexArray(d.h.vao); gl.drawElements(gl.TRIANGLES, d.h.nI, gl.UNSIGNED_INT, 0);
@@ -514,7 +565,10 @@ void main() {
         this.recorte(u, d);
         gl.uniform3fv(u.uColor, d.color); gl.uniform3fv(u.uSombra, d.sombra); gl.uniform1f(u.uTapa, 0);
         gl.enable(gl.CULL_FACE); gl.bindVertexArray(h.vao);
+        // «oculto»: solo tapa (escribe la profundidad) y deja ver el papel
+        if (d.oculto) gl.colorMask(false, false, false, false);
         gl.drawElements(gl.TRIANGLES, h.nI, gl.UNSIGNED_INT, 0);
+        if (d.oculto) { gl.colorMask(true, true, true, true); continue; }
         if (!d.tapa || !(d.cz || d.cx)) continue;
         // una tapa por plano. Cuenta de caras en la plantilla con SOLO ese plano de corte: donde el rayo de vista
         // lo cruza por dentro del sólido, queda distinta de cero. Con los dos planos a la vez, la sección de uno se colaba en el otro
@@ -544,6 +598,24 @@ void main() {
         gl.disable(gl.STENCIL_TEST);
       }
       gl.disable(gl.POLYGON_OFFSET_FILL);
+      // capturas: un cuadrilátero cada una, un pelo por delante de la cara en la que van
+      let pt = null;
+      for (const d of e.lista) {
+        if (!d.tex) continue;
+        for (const q of d.tex) {
+          if (!q.t.listo) continue;
+          if (!pt) {
+            pt = this.pt; u = pt.u; gl.useProgram(pt.p); gl.disable(gl.CULL_FACE);
+            gl.uniformMatrix4fv(u.uVP, false, e.vp); gl.uniform3fv(u.uPapel, e.papel || [1, 1, 1]); gl.uniform3fv(u.uTinta, e.tinta); gl.uniform1f(u.uNoche, e.noche ? 1 : 0);
+            gl.uniform1i(u.uTex, 0); gl.activeTexture(gl.TEXTURE0); gl.bindVertexArray(this.vaoTapa);
+          }
+          this.recorte(u, d);
+          gl.bindTexture(gl.TEXTURE_2D, q.t.tx);
+          gl.uniform3fv(u.uTO, q.o); gl.uniform3fv(u.uTU, q.u); gl.uniform3fv(u.uTV, q.v);
+          gl.uniform4fv(u.uRec, q.rec || [0, 0, 1, 1]); gl.uniform2fv(u.uRej, q.rej || [60, 34]); gl.uniform1f(u.uRev, q.rev === undefined ? 1 : q.rev);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        }
+      }
       // líneas
       u = this.pl.u;
       gl.useProgram(this.pl.p); gl.disable(gl.CULL_FACE);
