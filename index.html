@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script>(function(){var q=/[?&]luz=(alba|dia|tarde|noche)/.exec(location.search),h=new Date().getHours();document.documentElement.dataset.luz=q?q[1]:h>=21||h<7?"noche":h>=18?"tarde":h<10?"alba":"dia";})();</script>
   <title>Pelayo Naredo · Desarrollador de software en Gijón</title>
   <meta name="description" content="Pelayo Naredo, desarrollador de software en Gijón. Apps nativas para Android y Windows (Kotlin, Rust) y webs. Proyectos, trayectoria, fotografía y contacto." />
   <meta name="author" content="Pelayo Naredo" />
@@ -35,7 +36,7 @@
     <nav class="nav" id="nav" aria-label="Principal">
       <a href="#proyectos">Proyectos</a>
       <a href="#trayectoria">Trayectoria</a>
-      <a href="./photography/">Fotografía</a>
+      <a href="./photography/" data-seccion="fotografia">Fotografía</a>
       <a href="#contacto">Contacto</a>
     </nav>
   </header>
@@ -55,7 +56,7 @@
         <a class="boton boton--plano" href="#contacto">Escríbeme</a>
       </div>
     </div>
-    <a class="portada__bajar" href="#proyectos" aria-label="Bajar a los proyectos"><svg viewBox="0 0 16 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M8 1v21m0 0-6-6m6 6 6-6"/></svg></a>
+    <a class="portada__bajar" href="#proyectos" aria-label="Bajar a los proyectos"><svg viewBox="0 0 44 44" aria-hidden="true"><path class="brujula__marcas" d="M22 4.5v3.5M22 36v3.5M4.5 22h3.5M36 22h3.5" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/><g class="brujula__aguja"><path d="M22 10.5l3.4 11.5h-6.8z" class="brujula__norte"/><path d="M22 33.5l3.4-11.5h-6.8z" fill="currentColor"/><circle cx="22" cy="22" r="1.6" fill="var(--caliza)"/></g></svg></a>
     </div>
   </section>
 
@@ -66,7 +67,7 @@
       <div class="envoltura">
         <div class="seccion__cabeza">
           <h2 class="titulo-seccion">Proyectos</h2>
-          <p class="entradilla">Los cuatro de los que más he aprendido. Todos los he hecho yo, de la idea al código.</p>
+          <p class="entradilla">Los cinco de los que más he aprendido. Todos los he hecho yo, de la idea al código.</p>
         </div>
 
         <!-- Glassbar -->
@@ -247,7 +248,7 @@
           <div><dt>Android</dt><dd>Kotlin, Jetpack Compose, Compose for TV, Media3 y ExoPlayer, Hilt</dd></div>
           <div><dt>Escritorio</dt><dd>Rust, Win32, Direct2D y DirectWrite</dd></div>
           <div><dt>Web</dt><dd>JavaScript, TypeScript, Angular, HTML y CSS, WebGL, Tailwind</dd></div>
-          <div><dt>Móvil multiplataforma</dt><dd>React Native y Expo</dd></div>
+          <div><dt>Móvil multi&shy;plataforma</dt><dd>React Native y Expo</dd></div>
           <div><dt>Servidor y datos</dt><dd>Node.js y Express, PHP y Symfony, PostgreSQL, MySQL, MongoDB</dd></div>
           <div><dt>Además</dt><dd>Git, WordPress, Photoshop y Lightroom</dd></div>
         </dl>
@@ -290,7 +291,8 @@
               <li><span>LinkedIn</span><a href="https://www.linkedin.com/in/pelayonaredo" target="_blank" rel="noopener">in/pelayonaredo</a></li>
               <li><span>GitHub</span><a href="https://github.com/PelayoNaredo" target="_blank" rel="noopener">PelayoNaredo</a></li>
               <li><span>Instagram</span><a href="https://www.instagram.com/north_arder/" target="_blank" rel="noopener">@north_arder</a></li>
-              <li><span>Dónde</span><b style="font-weight:600">Gijón, Asturias · también en remoto</b></li>
+              <li><span>Currículum</span><a href="./src/CV_PelayoNaredo.pdf" target="_blank" rel="noopener">Descargar PDF</a></li>
+              <li><span>Dónde</span><b>Gijón, Asturias <span class="junto">· también en remoto</span></b></li>
             </ul>
           </div>
 
@@ -330,7 +332,7 @@
 
   <footer class="pie">
     <div class="envoltura">
-      <p>© <span data-anio>2026</span> Pelayo Naredo</p>
+      <p>© <span data-anio>2026</span> Pelayo Naredo · <button class="pie__mapa" type="button" hidden>Ver sin el mapa</button></p>
       <p>Las líneas de la portada son el relieve real de los Picos de Europa: Terrain Tiles (AWS Open Data), datos SRTM y GMTED2010 del U.S. Geological Survey.</p>
     </div>
   </footer>

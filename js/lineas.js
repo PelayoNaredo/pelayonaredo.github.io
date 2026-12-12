@@ -44,7 +44,7 @@
   }`;
   const ALTURA = `
   uniform sampler2D uAlt, uTit, uSil;
-  uniform float uT, uSubir, uRespira, uEscH, uAnchoHoja;
+  uniform float uT, uSubir, uRespira, uEscH, uAnchoHoja, uSierra, uCosta;
   uniform vec4 uPR[${MAX_PARADAS}];
   uniform vec4 uPP[${MAX_PARADAS}];
   uniform highp int uNP;
@@ -52,8 +52,53 @@
   uniform float uTA[${MAX_TITULOS}];
   uniform highp int uNT;
   uniform vec3 uCursor;
+  uniform vec2 uRio[24];
+  uniform highp int uNR;
+  uniform vec3 uLagos[4];
+  uniform highp int uNL;
+  uniform float uViento, uNeblina;
+  float gRio = 0.0, gLago = 0.0, gSube = 0.0, gValle = 0.0;
+  // el río: puntos (z, x) de los Picos al mar; entre dos puntos, una curva suave
+  float rioX(float z){
+    for (int i = 0; i < 23; i++) {
+      if (i + 1 >= uNR) break;
+      vec2 a = uRio[i], b = uRio[i + 1];
+      if (z <= a.x && z >= b.x) {
+        float t = (a.x - z) / max(a.x - b.x, 1e-3);
+        // meandros: el cauce serpentea un poco entre punto y punto
+        return mix(a.y, b.y, t * t * (3.0 - 2.0 * t)) + (2.2 * sin(z * 0.19) + 1.1 * sin(z * 0.43 + 1.7)) * sin(3.14159 * t);
+      }
+    }
+    return 1e4;
+  }
   float azar(float n){ return fract(sin(n * 127.1) * 43758.5453); }
   float caja(vec2 q, vec2 c, vec2 m, float s){ vec2 d = abs(q - c) - m; return 1.0 - smoothstep(0.0, s, max(d.x, d.y)); }
+  float ruido(vec2 p){
+    vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
+    float n = dot(i, vec2(1.0, 57.0));
+    return mix(mix(azar(n), azar(n + 1.0), u.x), mix(azar(n + 57.0), azar(n + 58.0), u.x), u.y);
+  }
+  // montaña procedural: crestas afiladas (ruido «ridged» con peso), deformado para que no se vea la rejilla
+  float montes(vec2 P){
+    // las sierras se alargan en el sentido del valle, como las cordilleras de verdad
+    vec2 p = P * vec2(0.075, 0.05);
+    p += 0.9 * vec2(ruido(p * 0.6 + 7.3), ruido(p * 0.6 - 3.9)) - 0.45;
+    float s = 0.0, a = 0.55, f = 1.0, peso = 1.0;
+    for (int k = 0; k < 5; k++) {
+      float n = 1.0 - abs(ruido(p * f + float(k) * 11.7) * 2.0 - 1.0);
+      n *= n;
+      s += a * n * peso;
+      peso = clamp(n * 1.6, 0.0, 1.0);
+      f *= 2.03; a *= 0.48;
+    }
+    return s;
+  }
+  // el recorrido baja por un valle que serpentea; a los lados la sierra sube y se afila
+  float relieveBase(vec2 P){
+    // el valle sigue al río; alrededor de los Picos la sierra sigue entera, a su altura
+    float lejos = max(smoothstep(5.0, 28.0, abs(P.x - rioX(P.y))), smoothstep(-80.0, -58.0, P.y));
+    return 0.1 + montes(P) * (0.55 + 0.85 * lejos) + 0.2 * lejos * lejos;
+  }
   ${SDCAJA}
   // los títulos son letras de tinta tumbadas en el suelo: las líneas que las cruzarían se apartan
   // por arriba o por abajo y siguen la silueta de la palabra, con un margen, sin llegar a tocarla
@@ -77,7 +122,7 @@
     return P;
   }
   // uv: dentro del rectángulo de la zona; q: en anchos de hoja (x de 0 a 1 a lo ancho)
-  float forma(int f, vec2 uv, vec2 q, vec2 medio){
+  float forma(int f, vec2 uv, vec2 q, vec2 medio, float b){
     vec2 km = medio * 2.0 * (48.0 / uAnchoHoja);
     if (f == 0) {
       float r = clamp(uSubir * 1.8 - (1.0 - uv.y) * 0.8, 0.0, 1.0);
@@ -86,22 +131,77 @@
       return mix(plano, texture(uAlt, clamp(uv, 0.0, 1.0)).r, r);
     }
     if (f == 1) return 0.5 + 0.55 * sin(q.x * 5.5 + uT * 0.35 + 1.6 * sin(q.y * 4.0 + uT * 0.22)) + 0.18 * sin(q.y * 13.0 - uT * 0.5 + q.x * 3.0);
-    if (f == 2) { float e = uv.x * 5.0; return 0.15 + (floor(clamp(e, 0.0, 4.99)) + smoothstep(0.62, 0.98, fract(e))) * 0.36 + 0.05 * sin(q.y * 18.0 + uT * 0.6); }
+    if (f == 2) {
+      // la trayectoria: una ladera que sube suave de izquierda a derecha, con forma de loma (sin esquinas),
+      // que por fuera se funde con la sierra
+      float rampa = 0.3 + 0.48 * clamp(uv.x, 0.0, 1.0) + 0.03 * sin(q.y * 9.0 + uv.x * 6.0 + uT * 0.4);
+      // alrededor, la sierra se calma un poco para que la loma se lea
+      b = 0.3 + (b - 0.3) * 0.55;
+      vec2 e = (uv - 0.5) * vec2(2.0, 2.0);
+      float dentro = 1.0 - smoothstep(0.55, 1.0, length(e * vec2(0.92, 1.0)) + 0.08 * sin(uv.x * 11.0 + uv.y * 5.0));
+      return mix(b, rampa, dentro);
+    }
     if (f == 3) {
       vec2 p = (uv - 0.5) * km;
       float d = length(p * vec2(1.0, 1.45));
       return 0.9 * exp(-d * d / 60.0) + 0.22 * sin(d * 1.05 - uT * 1.1) * exp(-d * 0.045);
     }
     if (f == 4) return 0.2 + 0.12 * sin(q.x * 7.0 - uT * 0.6) * sin(q.y * 3.0 + uT * 0.2);
-    // cada proyecto: una colina suave y quieta con el pin en la cima
+    // cada proyecto: un altozano en el valle, con el pin en la cima, que se funde con la sierra
     vec2 p = (uv - 0.5) * km;
     float d = length(p * vec2(1.0, 1.4));
-    return 0.1 + 0.42 * exp(-d * d / 90.0);
+    return mix(b, 0.52, exp(-d * d / 70.0));
   }
   // el terreno de cada punto: la mezcla de las zonas que lo cubren, en orden, y encima los títulos
   void campo(vec2 P, out float h, out float rel, out float curv, out float tono){
     vec2 q0 = P / uAnchoHoja;
-    h = (0.16 + 0.08 * sin(q0.x * 6.0 - uT * 0.45) * sin(q0.y * 2.6 + uT * 0.3)) * uEscH;
+    // al arrancar sólo están los Picos: el resto de la sierra se levanta al dejar la portada,
+    // y junto a los Picos se queda baja para que no parezcan hundidos
+    // y junto a los Picos la sierra baja un poco, para que los Picos ni se hundan ni sobresalgan
+    // la sierra del fondo sube a la vez que los Picos al cargar; delante de la portada el suelo sigue tranquilo
+    float cerca = 1.0, frente = 0.0;
+    if (uNP > 0 && uPP[0].x < 0.5) {
+      cerca = mix(0.8, 1.0, smoothstep(2.0, 30.0, sdCaja(P, uPR[0])));
+      frente = smoothstep(-16.0, -4.0, P.y);
+    }
+    float sube = max(uSierra, smoothstep(0.35, 1.0, uSubir)) * (1.0 - 0.85 * frente);
+    // hacia la costa la sierra se vuelve colinas, y al final cae al mar
+    float costa = smoothstep(uCosta - 2.0, uCosta + 30.0, P.y);
+    // junto al mar la tierra hace una meseta que acaba en acantilado
+    float tierra = 0.1 + (relieveBase(P) - 0.1) * cerca * mix(0.4, 1.0, costa) + 0.32 * (1.0 - costa);
+    float plano = 0.16 + 0.08 * sin(q0.x * 6.0 - uT * 0.45) * sin(q0.y * 2.6 + uT * 0.3);
+    float base = mix(plano, tierra, sube);
+    // el río excava su cauce, se ensancha según baja y corre hacia el mar
+    {
+      float dr = abs(P.x - rioX(P.y));
+      float ancho = mix(0.7, 2.2, clamp((-40.0 - P.y) / max(-40.0 - uCosta, 1.0), 0.0, 1.0));
+      // nace como un hilo al pie de los Picos
+      float nace = smoothstep(-39.0, -52.0, P.y);
+      ancho *= mix(0.3, 1.0, nace);
+      float cauceR = (1.0 - smoothstep(ancho, ancho + 6.0, dr)) * sube * mix(0.25, 1.0, nace);
+      float agua = 0.03 + 0.012 * sin(P.y * 2.3 + uT * 2.6 + P.x * 0.7) * (1.0 - smoothstep(0.0, ancho, dr) * 0.0);
+      base = mix(base, agua, cauceR);
+      gRio = (1.0 - smoothstep(ancho * 0.7, ancho + 0.6, dr)) * sube;
+    }
+    // lagos en algunas hondonadas: la orilla baja suave y el agua queda quieta, con pocas líneas
+    for (int i = 0; i < 4; i++) {
+      if (i >= uNL) break;
+      vec3 L = uLagos[i];
+      float d = distance(P, L.xy) / L.z + 0.1 * sin(atan(P.y - L.y, P.x - L.x) * 3.0 + L.x);
+      base = mix(base, 0.1 + 0.004 * sin(P.y * 2.0 + uT * 0.8), (1.0 - smoothstep(1.0, 1.0 + 4.0 / L.z, d)) * sube);
+      gLago = max(gLago, (1.0 - smoothstep(0.82, 1.0, d)) * sube);
+    }
+    float orilla = uCosta + 3.0 * (ruido(vec2(P.x * 0.09, 3.7)) - 0.5) + 1.0 * sin(P.x * 0.21);
+    float mar = smoothstep(orilla + 1.5, orilla - 2.5, P.y);
+    if (mar > 0.0) {
+      float olas = -0.04 + (1.0 + 1.6 * uViento) * (0.018 * sin(P.y * 1.7 + uT * (1.1 + 0.8 * uViento) + 0.6 * sin(P.x * 0.3)) + 0.01 * sin(P.x * 0.8 - uT * 0.7));
+      base = mix(base, olas, mar);
+    }
+    float marT = max(mar, gLago);
+    gSube = sube;
+    // el mar se tiñe un poco (0.35); solo el cauce del río (hasta 1) se dibuja con todas sus líneas
+    gRio = max(gRio * (1.0 - marT), marT * 0.35);
+    h = base * uEscH;
     rel = 0.0; curv = 0.0; tono = 0.36;
     for (int i = 0; i < ${MAX_PARADAS}; i++) {
       if (i >= uNP) break;
@@ -110,10 +210,12 @@
       if (w <= 0.001) continue;
       int f = int(pp.x + 0.5);
       vec2 tam = r.zw - r.xy;
-      float hf = forma(f, (P - r.xy) / tam, (P - r.xy) / uAnchoHoja * vec2(1.0, 1.75), tam * 0.5);
+      // las zonas de sección (margen ancho) ya no dibujan ondas: dejan el relieve de la sierra
+      float hf = pp.w > 5.0 && f != 0 ? base : forma(f, (P - r.xy) / tam, (P - r.xy) / uAnchoHoja * vec2(1.0, 1.75), tam * 0.5, base);
       if (f != 0) hf *= uEscH;
       h = mix(h, hf, w); curv = mix(curv, pp.y, w); tono = mix(tono, pp.z, w); rel = mix(rel, f == 0 ? 1.0 : 0.0, w);
     }
+    float titW = 0.0;
     for (int i = 0; i < ${MAX_TITULOS}; i++) {
       if (i >= uNT) break;
       vec4 r = uTR[i];
@@ -124,11 +226,17 @@
       float ta = smoothstep(uv.x * 0.45, uv.x * 0.45 + 0.55, clamp((uTA[i] - 0.28) / 0.72, 0.0, 1.0));
       float w = suelo * (0.28 + 0.72 * ta);
       h = mix(h, 0.1, w * 0.92);
+      titW = max(titW, suelo);
       curv *= 1.0 - w;
       // alrededor de la palabra las líneas van un poco más oscuras, como un tirón de la tinta
       tono = mix(tono, 0.46, w * ta);
     }
-    h += uRespira * 0.03 * uEscH * sin(q0.x * 46.0 - uT * 1.3 + q0.y * 23.0) * sin(uT * 0.4 + q0.y * 5.0);
+    // el mar va con menos líneas, más quieto a la vista
+    // niebla en los fondos de valle (no en el agua ni alrededor de los títulos)
+    gValle = (1.0 - smoothstep(0.14, 0.46, h / max(uEscH, 0.3))) * sube * (1.0 - titW) * (1.0 - marT) * (1.0 - gRio);
+    tono = mix(tono, 0.24, marT);
+    tono = mix(tono, 0.5, gRio * (1.0 - marT));
+    h += uRespira * (1.0 - 0.8 * sube) * 0.03 * uEscH * sin(q0.x * 46.0 - uT * 1.3 + q0.y * 23.0) * sin(uT * 0.4 + q0.y * 5.0);
     float dc = distance(P, uCursor.xy) / max(uEscH, 0.3);
     h += uCursor.z * 0.3 * uEscH * exp(-dc * dc / 10.0) * sin(dc * 2.6 - uT * 3.2);
   }`;
@@ -205,7 +313,7 @@
   uniform vec4 uMalla;
   ${ALTURA}
   ${BLOQUES}
-  out float vAlt, vApriete, vRel, vCurv, vTono, vLinea;
+  out float vAlt, vApriete, vRel, vCurv, vTono, vLinea, vRio, vNube, vValle;
   out vec2 vUV; out vec3 vPos;
   void main(){
     vec2 P = uMalla.xy + (aUV - 0.5) * uMalla.zw;
@@ -215,7 +323,10 @@
     float h; campo(P, h, vRel, vCurv, vTono);
     h = rellanos(P, h);
     vec3 p = vec3(P.x, h * ${EXAG.toFixed(2)} + ${desfase}, P.y);
-    vAlt = h; vUV = aUV; vPos = p;
+    vAlt = h; vUV = aUV; vPos = p; vRio = gRio;
+    // sombras de nubes que pasan con el viento, y niebla baja en los valles
+    vNube = smoothstep(0.56, 0.8, ruido(P * 0.028 + vec2(uT * (0.03 + 0.07 * uViento), uT * 0.012))) * gSube;
+    vValle = gValle * uNeblina;
     gl_Position = uVP * vec4(p + (uCam - p) * ${sesgo}, 1.0);
   }`;
   const FS_MALLA = `#version 300 es
@@ -251,9 +362,9 @@
   }`;
   const FS_PERFIL = `#version 300 es
   precision highp float;
-  in float vAlt, vApriete, vRel, vCurv, vTono, vLinea;
+  in float vAlt, vApriete, vRel, vCurv, vTono, vLinea, vRio, vNube, vValle;
   in vec2 vUV; in vec3 vPos;
-  uniform vec3 uTinta, uRojo, uCam;
+  uniform vec3 uTinta, uRojo, uCam, uAgua;
   uniform float uNiebla, uPaso, uRojaZ, uRojaA;
   out vec4 color;
   ${LIBRE}
@@ -263,14 +374,20 @@
     float niebla = smoothstep(uNiebla * 0.4, uNiebla, distance(vPos, uCam));
     // fuera de las montañas y de los títulos se dibuja una línea de cada dos
     float n = floor(vLinea / uPaso);
-    float ralo = mix(1.0 - step(0.5, mod(n, 2.0)), 1.0, max(vRel, smoothstep(0.45, 0.65, vTono)));
+    float agua = smoothstep(0.05, 0.6, vRio);
+    float cauce = smoothstep(0.6, 0.9, vRio);
+    // una línea de cada dos va más clara (nunca se corta: un corte según el sitio la dejaba a trozos)
+    float ralo = mix(mix(1.0, 0.55, step(0.5, mod(n, 2.0))), 1.0, max(max(vRel, cauce), smoothstep(0.45, 0.65, vTono)));
     float a = mix(0.8 * vTono * mix(1.0, 1.4, 1.0 - vRel) * ralo * (1.0 - vApriete * 0.45), 1.0, roja)
             * borde(vUV) * (1.0 - niebla) * libre(vPos.xz);
     // dentro de la letra las líneas se aclaran para que mande el contorno
     vec2 lt = letraEn(vPos.xz);
     a *= 1.0 - smoothstep(0.3, 0.5, lt.x) * lt.y;
+    // el agua siempre se lee, también en la llanura de la costa, donde la tierra va con pocas líneas
+    a = max(a, cauce * 0.45 * borde(vUV) * (1.0 - niebla) * libre(vPos.xz) * (1.0 - smoothstep(0.3, 0.5, lt.x) * lt.y));
+    a *= (1.0 + 0.4 * vNube) * (1.0 - 0.62 * vValle * (0.72 + 0.28 * sin(vPos.x * 0.11 + vPos.z * 0.05)));
     if (a < 0.004) discard;
-    color = vec4(mix(uTinta, uRojo, roja), a);
+    color = vec4(mix(mix(uTinta, uAgua, agua), uRojo, roja), a);
   }`;
 
   function programa(vs, fs) {
@@ -293,9 +410,27 @@
   catch (e) { console.error(e); html.classList.add("sin-webgl"); return; }
 
   // modo: mapa (portada), hoja (subpáginas) o quieto (movimiento reducido)
-  const modo = !hoja || reducir ? "quieto" : portada ? "mapa" : "hoja";
+  // quien prefiera la página clásica puede quitar el mapa (se recuerda en este navegador)
+  let sinMapa = false;
+  try { sinMapa = localStorage.getItem("pn-mapa") === "no"; } catch (e) {}
+  const modo = !hoja || reducir || (portada && sinMapa) ? "quieto" : portada ? "mapa" : "hoja";
+  const botonMapa = document.querySelector(".pie__mapa");
+  if (botonMapa && portada && !reducir) {
+    botonMapa.hidden = false;
+    botonMapa.textContent = sinMapa ? "Ver con el mapa" : "Ver sin el mapa";
+    botonMapa.addEventListener("click", () => {
+      try { if (sinMapa) localStorage.removeItem("pn-mapa"); else localStorage.setItem("pn-mapa", "no"); } catch (e) {}
+      location.reload();
+    });
+  }
   if (modo !== "quieto") html.classList.add("tres");
   if (modo === "mapa") html.classList.add("mapa");
+  // sin mapa (o con movimiento reducido) la sierra es sólo el fondo de la portada: se retira al bajar, para no quedar detrás del texto
+  if (modo === "quieto" && portada && lienzo) {
+    const velo = () => lienzo.style.setProperty("--velo", String(1 - Math.min(1, Math.max(0, (scrollY - innerHeight * 0.3) / (innerHeight * 0.55)))));
+    addEventListener("scroll", velo, { passive: true });
+    velo();
+  }
 
   // ---------- matrices ----------
   function perspectiva(fov, asp, cerca, lejos) {
@@ -376,7 +511,7 @@
   textura(1, 1, 1, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
   textura(2, 1, 1, gl.RGBA16F, gl.RGBA, gl.FLOAT, new Float32Array(4));
 
-  let tAlturas = -1;
+  let tAlturas = -1, dem = null, relojFot = 0;
   fetch(raiz + (movil || navigator.connection?.saveData ? "relieve-m.png" : "relieve.png"))
     .then((r) => r.blob())
     .then((b) => createImageBitmap(b, { colorSpaceConversion: "none", premultiplyAlpha: "none" }))
@@ -389,6 +524,7 @@
       const alt = new Float32Array(img.width * img.height);
       for (let i = 0; i < alt.length; i++) alt[i] = (d[i * 4] * 256 + d[i * 4 + 1]) / 1000;
       textura(0, img.width, img.height, gl.R16F, gl.RED, gl.FLOAT, alt);
+      dem = { w: img.width, h: img.height, alt };
       tAlturas = performance.now();
       pedir();
     })
@@ -504,6 +640,7 @@
     capa.appendChild(svg);
     document.body.appendChild(capa);
     const nuevo = (tag, attrs, padre = svg) => { const e = document.createElementNS(NS, tag); for (const a in attrs) e.setAttribute(a, attrs[a]); padre.appendChild(e); return e; };
+    const gDetalles = nuevo("g", {});
     const gSuelo = nuevo("g", {});
     const gRuta = nuevo("polyline", { class: "mapa-ruta" });
     const gConectores = nuevo("g", {});
@@ -543,6 +680,38 @@
     const marcas = [];         // { x, z, alto, nombre, parada }
     const secciones = [];      // { id, nombre, parada }
     let z = -82, lado = 1;
+    // el mismo relieve que el shader (relieveBase), para clavar los pines a ras de suelo
+    const azarJ = (n) => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
+    const ruidoJ = (x, y) => {
+      const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
+      const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy), n = ix + iy * 57;
+      const a = azarJ(n), b = azarJ(n + 1), c = azarJ(n + 57), d = azarJ(n + 58);
+      return (a + (b - a) * ux) + ((c + (d - c) * ux) - (a + (b - a) * ux)) * uy;
+    };
+    let rio = [];
+    const rioXJ = (Z) => {
+      for (let i = 0; i + 1 < rio.length; i++) {
+        const [az, ax] = rio[i], [bz, bx] = rio[i + 1];
+        if (Z <= az && Z >= bz) {
+          const t = (az - Z) / Math.max(az - bz, 1e-3);
+          return ax + (bx - ax) * t * t * (3 - 2 * t) + (2.2 * Math.sin(Z * 0.19) + 1.1 * Math.sin(Z * 0.43 + 1.7)) * Math.sin(Math.PI * t);
+        }
+      }
+      return 1e4;
+    };
+    const relieveBase = (X, Z) => {
+      let px = X * 0.075, py = Z * 0.05;
+      const wx = ruidoJ(px * 0.6 + 7.3, py * 0.6 + 7.3), wy = ruidoJ(px * 0.6 - 3.9, py * 0.6 - 3.9);
+      px += 0.9 * wx - 0.45; py += 0.9 * wy - 0.45;
+      let s = 0, a = 0.55, f = 1, peso = 1;
+      for (let k = 0; k < 5; k++) {
+        let n = 1 - Math.abs(ruidoJ(px * f + k * 11.7, py * f + k * 11.7) * 2 - 1);
+        n *= n; s += a * n * peso; peso = Math.min(1, Math.max(0, n * 1.6)); f *= 2.03; a *= 0.48;
+      }
+      const t = Math.min(1, Math.max(0, (Math.abs(X - rioXJ(Z)) - 5) / 23)), t2 = Math.min(1, Math.max(0, (Z + 80) / 22));
+      const lejos = Math.max(t * t * (3 - 2 * t), t2 * t2 * (3 - 2 * t2));
+      return 0.1 + s * (0.55 + 0.85 * lejos) + 0.2 * lejos * lejos;
+    };
     const etiqueta = (el) => (el.querySelector(".proyecto__nombre, h3")?.textContent || "").trim();
 
     for (const sec of main.querySelectorAll(":scope > section.seccion")) {
@@ -556,7 +725,7 @@
       z -= 34;
       const punto = (x, nombreP, forma, ancho) => {
         const p = { tipo: "punto", z, lado, ancho, burbujas: [] };
-        const mk = { x, z, alto: forma ? 0.52 : 0.3, nombre: nombreP, parada: paradas.length };
+        const mk = { x, z, alto: forma ? 0.52 : relieveBase(x, z), suelo: !forma, nombre: nombreP, parada: paradas.length };
         marcas.push(mk); p.marca = mk;
         if (forma) zonas.push([x - 22, z - 15, x + 22, z + 15, forma, 4, paradas.length]);
         paradas.push(p);
@@ -574,9 +743,11 @@
           // un hito en cada peldaño de la escalera
           const lis = [...it.children];
           const p = { tipo: "hitos", z, burbujas: [], marcas: [] };
-          zonas.push([-26, z - 9, 26, z + 9, "escalera", 3, paradas.length]);
+          zonas.push([-32, z - 12, 32, z + 12, "escalera", 5, paradas.length]);
           lis.forEach((li, n) => {
-            const mk = { x: -26 + (52 * (n + 0.5)) / lis.length, z, alto: 0.15 + n * 0.36, nombre: "", parada: paradas.length, hito: n };
+            // a la altura de la ladera del shader (forma 2: 0.3 + 0.48 · uv.x, con la zona de -32 a 32)
+            const xh = -26 + (52 * (n + 0.5)) / lis.length;
+            const mk = { x: xh, z, alto: 0.3 + 0.48 * ((xh + 32) / 64), nombre: "", parada: paradas.length, hito: n };
             marcas.push(mk); p.marcas.push(mk);
             if (!movil) { const b = burbuja(li, "mini"); b.marca = mk; p.burbujas.push(b); }
           });
@@ -598,7 +769,37 @@
       zonas.splice(idxZona, 0, [-50, z + 14, 50, zIni + 18, sec.dataset.forma || "flujo", 6]);
       z -= 6;
     }
+    // la costa: un poco más allá del último pin; el terreno baja hacia ella (igual que en el shader)
+    const ultimo = [...marcas].reverse().find((mk) => mk.nombre);
+    const zCosta = ultimo ? ultimo.z - 6 : -1e5;
+    // el río: nace en los Picos y baja hasta el mar sorteando pines, títulos y la escalera de hitos
+    {
+      let prev = 3;
+      rio = [[-38, 3]];
+      for (const p of paradas) {
+        if (p.z == null) continue;
+        const lado = Math.sign(prev) || 1;
+        let x;
+        if (p.tipo === "titulo") x = 28 * lado;
+        else if (p.tipo === "hitos") x = 32 * lado;
+        else if (p.tipo === "costa") x = 6 * lado;
+        else if (p.marca && p.marca.x !== 0) x = -Math.sign(p.marca.x) * 10;
+        else x = 13 * lado;
+        rio.push([p.z, x]);
+        prev = x;
+      }
+      if (zCosta > -1e4) rio.push([zCosta - 14, prev * 0.2]);
+      rio = rio.slice(0, 24);
+    }
+    const rioUni = new Float32Array(rio.flat());
+    for (const mk of marcas) if (mk.suelo) {
+      mk.alto = relieveBase(mk.x, mk.z);
+      const t = Math.min(1, Math.max(0, (mk.z - (zCosta - 2)) / 32)), c = t * t * (3 - 2 * t);
+      mk.alto = 0.1 + (mk.alto - 0.1) * (0.4 + 0.6 * c) + 0.32 * (1 - c);
+    }
     const pie = hoja.querySelector(":scope > .pie");
+    // el final: la cámara sigue hasta el acantilado y mira al mar
+    if (zCosta > -1e4) paradas.push({ tipo: "costa", z: zCosta, burbujas: [] });
     if (pie) paradas[paradas.length - 1].burbujas.push(burbuja(pie, "nota"));
     zonas.splice(MAX_PARADAS);
     paradas.forEach((p, n) => { p.n = n; p.burbujas.forEach((b) => { b.parada = p; }); });
@@ -623,6 +824,667 @@
       }
     }
 
+    // detalles: bandadas de pájaros sobre cada sección, gaviotas y veleros en la costa
+    const azarD = (n) => { const v = Math.sin(n * 91.7 + 3.1) * 15731.743; return v - Math.floor(v); };
+    // una bandada cerca de cada parada, para que siempre haya alguna a la vista
+    const bandadas = [];
+    paradas.forEach((p, k) => {
+      if (p.tipo === "costa") return;
+      // vuelan un poco más allá de donde mira la cámara en esa parada, para cruzar el encuadre
+      bandadas.push({ p, x0: p.tipo === "portada" ? 6 : azarD(k) * 60 - 30, y: 2.2 + azarD(k + 9) * 1.6, z: -(2 + azarD(k + 11) * 4), v: (azarD(k + 4) > 0.5 ? 1 : -1) * (0.55 + azarD(k + 2) * 0.5), n: 2 + Math.floor(azarD(k + 7) * 4) });
+    });
+    if (zCosta > -1e4) bandadas.push({ x0: -10, y: 3.2, z: zCosta - 7, v: 0.7, n: 3, gaviota: true, fijo: true });
+    for (const [k, bd] of bandadas.entries()) {
+      bd.aves = Array.from({ length: bd.n }, (_, q) => ({
+        dx: (q % 2 ? 1 : -1) * Math.ceil(q / 2) * 1.6 * (-Math.sign(bd.v)) + (azarD(k * 13 + q) - 0.5),
+        dz: Math.ceil(q / 2) * 1.1 + (azarD(k * 7 + q) - 0.5) * 1.5,
+        dy: (azarD(k * 5 + q) - 0.5) * 0.8, fase: azarD(k * 3 + q) * 6.28,
+        halo: nuevo("path", { class: "mapa-ave-halo" }, gDetalles),
+        el: nuevo("path", { class: "mapa-ave" }, gDetalles),
+      }));
+    }
+    const barcos = zCosta > -1e4 ? [[9, zCosta - 15, 1], [-17, zCosta - 30, 0.8]].map(([x, z, t]) => ({ x, z, t, el: nuevo("path", { class: "mapa-barco" }, gDetalles) })) : [];
+
+    // figuras de minipuntos: cada sección dibuja su símbolo flotando sobre la sierra; se forma al llegar,
+    // se deshace al irse y los puntos se apartan del ratón
+    const lienzoP = document.createElement("canvas");
+    lienzoP.className = "mapa-puntos";
+    lienzoP.setAttribute("aria-hidden", "true");
+    document.body.appendChild(lienzoP);
+    const cP = lienzoP.getContext("2d");
+    const texto = (t, tam) => (g) => { g.font = `800 ${tam}px Archivo, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(t, 100, 54); };
+    const DIBUJOS = {
+      proyectos: texto("</>", 92),
+      herramientas: texto("{ }", 96),
+      contacto: texto("@", 104),
+      trayectoria: (g) => {
+        g.lineWidth = 9; g.lineJoin = "round"; g.lineCap = "round";
+        g.beginPath(); g.moveTo(14, 102); g.lineTo(62, 54); g.lineTo(88, 76); g.lineTo(126, 38); g.lineTo(186, 102); g.stroke();
+        // banderín en la cima: mástil fino y una banderola que ondea
+        g.lineWidth = 5; g.beginPath(); g.moveTo(126, 38); g.lineTo(126, 3); g.stroke();
+        g.beginPath(); g.moveTo(128, 3); g.quadraticCurveTo(146, 0, 164, 9); g.quadraticCurveTo(146, 13, 128, 21); g.closePath(); g.fill();
+      },
+      // los proyectos, con su propio símbolo
+      glassbar: (g) => {
+        g.lineWidth = 7; g.lineJoin = "round";
+        g.beginPath(); g.roundRect(22, 14, 156, 80, 10); g.stroke();
+        g.fillRect(22, 14, 156, 17);
+        g.beginPath(); g.roundRect(72, 44, 56, 34, 6); g.stroke();
+      },
+      pocketcode: (g) => {
+        g.lineWidth = 7; g.lineCap = "round";
+        g.beginPath(); g.roundRect(66, 4, 68, 100, 12); g.stroke();
+        for (const [y, l] of [[30, 34], [46, 24], [62, 38], [78, 18]]) { g.beginPath(); g.moveTo(80 + (y === 46 || y === 62 ? 8 : 0), y); g.lineTo(80 + l, y); g.stroke(); }
+      },
+      nanamitv: (g) => {
+        g.lineWidth = 7; g.lineCap = "round"; g.lineJoin = "round";
+        g.beginPath(); g.roundRect(30, 8, 140, 78, 8); g.stroke();
+        g.beginPath(); g.moveTo(88, 30); g.lineTo(118, 47); g.lineTo(88, 64); g.closePath(); g.fill();
+        g.beginPath(); g.moveTo(80, 102); g.lineTo(120, 102); g.moveTo(100, 86); g.lineTo(100, 102); g.stroke();
+      },
+      luces: (g) => {
+        g.lineWidth = 7; g.lineCap = "round";
+        g.beginPath(); g.arc(100, 42, 26, Math.PI * 0.8, Math.PI * 2.2); g.lineTo(112, 80); g.lineTo(88, 80); g.closePath(); g.stroke();
+        g.beginPath(); g.moveTo(90, 92); g.lineTo(110, 92); g.moveTo(94, 103); g.lineTo(106, 103); g.stroke();
+        for (let k = 0; k < 5; k++) { const a = Math.PI * (1.1 + k * 0.2); g.beginPath(); g.moveTo(100 + 36 * Math.cos(a), 42 + 36 * Math.sin(a)); g.lineTo(100 + 48 * Math.cos(a), 42 + 48 * Math.sin(a)); g.stroke(); }
+      },
+      fotografia: (g) => {
+        g.lineWidth = 8; g.lineCap = "round";
+        g.beginPath(); g.arc(100, 52, 40, 0, Math.PI * 2); g.stroke();
+        for (let k = 0; k < 6; k++) {
+          const a = (k * Math.PI) / 3;
+          g.beginPath(); g.moveTo(100 + 15 * Math.cos(a), 52 + 15 * Math.sin(a)); g.lineTo(100 + 40 * Math.cos(a + 0.95), 52 + 40 * Math.sin(a + 0.95)); g.stroke();
+        }
+      },
+    };
+    const figuras = [];
+    const muestrear = () => {
+      figuras.length = 0;
+      const lz = document.createElement("canvas"); lz.width = 200; lz.height = 108;
+      const g = lz.getContext("2d", { willReadFrequently: true });
+      const fuentes = [
+        ...secciones.map((s) => ({ id: s.id, parada: s.parada, P: [0, 1.4, paradas[s.parada].z - 8], W: 16 })),
+        ...paradas.filter((p) => p.id && p.marca).map((p) => ({ id: p.id, parada: p.n, P: [p.marca.x + (Math.sign(p.marca.x) || 1) * 4.6, p.marca.alto * EXAG + (movil ? 2.6 : 3.4) * 0.75, p.marca.z], W: 6 })),
+      ];
+      fuentes.forEach((s, k) => {
+        const dib = DIBUJOS[s.id];
+        if (!dib) return;
+        g.clearRect(0, 0, 200, 108); g.fillStyle = g.strokeStyle = "#000";
+        dib(g);
+        const datos = g.getImageData(0, 0, 200, 108).data, pts = [];
+        for (let y = 1.5; y < 108; y += 3.4) for (let x = 1.5 + (Math.round((y - 1.5) / 3.4) % 2) * 1.7; x < 200; x += 3.4) {
+          if (datos[(Math.round(y) * 200 + Math.round(x)) * 4 + 3] > 110) {
+            const q = pts.length;
+            pts.push({ u: (x - 100) / 200, v: (y - 54) / 200, ox: 0, oy: 0, vx: 0, vy: 0,
+              sx: (azarD(q * 3 + k) - 0.5) * 2, sy: (azarD(q * 7 + k) - 0.5) * 2, fase: azarD(q + k * 31) * 6.28 });
+          }
+        }
+        figuras.push({ parada: s.parada, P: s.P, W: s.W, pts });
+      });
+    };
+    (document.fonts ? document.fonts.load("800 96px Archivo") : Promise.resolve()).catch(() => {}).then(() => { muestrear(); pedir(); });
+
+    // =====================================================================================
+    // detalles del paisaje: senda, cotas, lagos, bosques, puentes, costa, rebecos, ratón y hora del día
+    // =====================================================================================
+    const fmtM = (m) => Math.round(m).toLocaleString("es-ES");
+    const luz = html.dataset.luz || "dia";
+    const cssVar = (n) => getComputedStyle(html).getPropertyValue(n).trim();
+    const COL = { papel: cssVar("--caliza") || "#eef0eb", tinta: cssVar("--tinta") || "#1b211e", luz: cssVar("--haz") || "#f6e7a8" };
+    // dónde quedó la firma en el último fotograma: los veleros se apartan de ella
+    let firmaCaja = null;
+    // la orilla del mar, igual que en el shader
+    const orillaJ = (X) => zCosta + 3 * (ruidoJ(X * 0.09, 3.7) - 0.5) + Math.sin(X * 0.21);
+    const taJ = movil ? 30 : 46;
+
+    // lagos: uno al pie de los Picos y otros en hondonadas, siempre en el lado contrario al río
+    const lagos = [[-14, -45, 3.2]];
+    for (const k of [3, 11, 13]) {
+      const p = paradas[k];
+      if (!p || !p.marca || p.z == null) continue;
+      const zl = p.z + 9;
+      lagos.push([-(Math.sign(rioXJ(zl)) || 1) * 19, zl, 2.6]);
+    }
+    lagos.splice(4);
+    const lagosUni = new Float32Array(lagos.flat());
+
+    // la altura del suelo en cualquier punto (en unidades del shader): relieve, río, lagos, pines y mar
+    const alturaJ = (X, Z) => {
+      if (X > -25 && X < 25 && Z > -37.25 && Z < -8.75) {
+        if (!dem) return 0.4;
+        const u = ((X + 25) / 50) * (dem.w - 1), v = ((Z + 37.25) / 28.5) * (dem.h - 1);
+        const i = Math.floor(u), j = Math.floor(v), fu = u - i, fv = v - j, A = dem.alt, W = dem.w;
+        const i1 = Math.min(i + 1, dem.w - 1), j1 = Math.min(j + 1, dem.h - 1);
+        const a = A[j * W + i] + (A[j * W + i1] - A[j * W + i]) * fu, b = A[j1 * W + i] + (A[j1 * W + i1] - A[j1 * W + i]) * fu;
+        // como en el shader: los Picos se levantan unos segundos después de cargar
+        const sub = reducir ? 1 : tAlturas < 0 ? 0 : limitar(((relojFot - tAlturas) / 1000 - 0.1) / 3.4);
+        const r = suave(limitar(sub * 1.8 - (1 - (Z + 37.25) / 28.5) * 0.8));
+        return mezclar(0.16, a + (b - a) * fv, r);
+      }
+      const costa = suave(limitar((Z - (zCosta - 2)) / 32));
+      let h = 0.1 + (relieveBase(X, Z) - 0.1) * (0.4 + 0.6 * costa) + 0.32 * (1 - costa);
+      const dr = Math.abs(X - rioXJ(Z)), nace = suave(limitar((-39 - Z) / 13));
+      const anchoR = mezclar(0.7, 2.2, limitar((-40 - Z) / Math.max(-40 - zCosta, 1))) * mezclar(0.3, 1, nace);
+      h = mezclar(h, 0.03, (1 - suave(limitar((dr - anchoR) / 6))) * mezclar(0.25, 1, nace));
+      for (const L of lagos) { const d = Math.hypot(X - L[0], Z - L[1]) / L[2]; h = mezclar(h, 0.1, 1 - suave(limitar((d - 1) / (4 / L[2])))); }
+      for (const mk of marcas) { const dx = X - mk.x, dz = (Z - mk.z) * 1.4, d2 = dx * dx + dz * dz; if (d2 < 400) h = mezclar(h, mk.alto, Math.exp(-d2 / 70)); }
+      return mezclar(h, -0.04, suave(limitar((orillaJ(X) + 1.5 - Z) / 4)));
+    };
+    const enRio = (X, Z, m) => Math.abs(X - rioXJ(Z)) < m;
+    const enLago = (X, Z, m) => lagos.some((L) => Math.hypot(X - L[0], Z - L[1]) < L[2] + m);
+    const cercaTitulo = (X, Z, m) => titulos.some((t) => Math.abs(X) < taJ / 2 + m && Math.abs(Z - t.z) < 10 + m);
+    const cercaPin = (X, Z, m) => marcas.some((mk) => Math.hypot(X - mk.x, Z - mk.z) < m);
+
+    // ---- la senda: un camino de puntos que sale del lago de los Picos y une los pines, rodeando los títulos por el lado sin río ----
+    const paso = [[-11.5, -41.5]];
+    for (const mk of marcas) if (mk.nombre || mk.hito === 2) paso.push([mk.x, mk.z]);
+    for (const t of titulos) paso.push([-(Math.sign(rioXJ(t.z)) || 1) * (taJ / 2 + 4), t.z]);
+    paso.sort((a, b) => b[1] - a[1]);
+    const senda = [];
+    for (let k = 0; k + 1 < paso.length; k++) {
+      const [ax, az] = paso[k], [bx, bz] = paso[k + 1];
+      const nPts = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.6);
+      for (let q = 0; q < nPts; q++) {
+        const s = q / nPts, zS = mezclar(az, bz, s);
+        // serpentea como un camino de verdad: una curva grande y dos pequeñas, que se apagan en los extremos
+        const vuelta = Math.sin(s * Math.PI) * (2.2 * Math.sin(az * 0.7 + k) + 1.5 * Math.sin(zS * 0.31 + k) + 0.55 * Math.sin(zS * 0.93 + 2 * k));
+        const x = mezclar(ax, bx, suave(s)) + vuelta;
+        senda.push({ x, z: zS, y: 0, oculto: cercaPin(x, zS, 1.8) || enLago(x, zS, 0.3) });
+      }
+    }
+    // puentes donde la senda cruza el río: tablero, barandilla con postes y un arco de piedra debajo
+    const puentes = [];
+    const anchoRio = (Z) => mezclar(0.7, 2.2, limitar((-40 - Z) / Math.max(-40 - zCosta, 1))) * mezclar(0.3, 1, suave(limitar((-39 - Z) / 13)));
+    for (let k = 1; k < senda.length; k++) {
+      const a = senda[k - 1], b = senda[k], ra = rioXJ(a.z), rb = rioXJ(b.z);
+      if (ra > 1e3 || rb > 1e3 || Math.sign(a.x - ra) === Math.sign(b.x - rb)) continue;
+      const mz = (a.z + b.z) / 2, mx = rioXJ(mz);
+      if (puentes.some((p) => Math.hypot(p.M[0] - mx, p.M[1] - mz) < 6)) continue;
+      // el puente cruza en perpendicular al cauce, aunque la senda llegue en diagonal
+      const dzR = 0.5, tx = rioXJ(mz + dzR) - rioXJ(mz - dzR), l = Math.hypot(tx, 2 * dzR), ux = 2 * dzR / l, uz = -tx / l;
+      const hw = anchoRio(mz) + 0.9;
+      puentes.push({ M: [mx, mz], A: [mx - ux * hw, mz - uz * hw], B: [mx + ux * hw, mz + uz * hw], el: nuevo("path", { class: "mapa-puente" }, gDetalles), bar: nuevo("path", { class: "mapa-puente mapa-puente--barandilla" }, gDetalles) });
+      for (const s of senda) if (Math.hypot(s.x - mx, s.z - mz) < hw + 0.4) s.oculto = true;
+      // la senda se acerca a los estribos para que el camino entre en el puente
+      for (const s of senda) {
+        const d = Math.hypot(s.x - mx, s.z - mz);
+        if (d >= hw + 0.4 && d < hw + 5) {
+          const lado = Math.sign((s.x - mx) * ux + (s.z - mz) * uz) || 1, E = lado > 0 ? puentes[puentes.length - 1].B : puentes[puentes.length - 1].A;
+          const f = 1 - suave(limitar((d - hw - 0.4) / 4.6));
+          s.x = mezclar(s.x, E[0], f); s.z = mezclar(s.z, E[1], f);
+        }
+      }
+    }
+    const sendaEl = [0, 1, 2].map((k) => nuevo("path", { class: "mapa-senda", "stroke-opacity": [0.7, 0.45, 0.22][k] }, gDetalles));
+
+    // ---- cotas: los picos reales de la portada y la cima más alta junto a cada parada ----
+    const cotas = [];
+    const nuevaCota = (X, Z, h) => {
+      const g = nuevo("g", { class: "mapa-cota" }, gDetalles);
+      nuevo("path", { d: "M-3.2 0L0 -5.5L3.2 0Z" }, g);
+      const t = nuevo("text", { x: 6, y: 0 }, g);
+      t.textContent = fmtM(h * 1000);
+      cotas.push({ X, Z, h, g });
+    };
+    for (const p of paradas) {
+      // junto al mar el relieve es bajo: ahí una cota de mil metros sería mentira
+      if (p.z == null || p.tipo === "costa" || p.tipo === "titulo" || (zCosta > -1e4 && p.z < zCosta + 26)) continue;
+      let mejor = null;
+      for (let X = -44; X <= 44; X += 3) for (let Z = p.z - 16; Z <= p.z + 16; Z += 3) {
+        if (cercaPin(X, Z, 9) || cercaTitulo(X, Z, 4) || enRio(X, Z, 7) || enLago(X, Z, 5)) continue;
+        const h = alturaJ(X, Z);
+        if (!mejor || h > mejor[2]) mejor = [X, Z, h];
+      }
+      if (mejor && mejor[2] > 0.45) nuevaCota(mejor[0], mejor[1], mejor[2]);
+    }
+    // los picos de la portada salen del mapa de alturas (en km reales), cuando llega
+    const rebecos = [];
+    let picosListos = false;
+    const buscarPicos = () => {
+      if (picosListos || !dem) return;
+      picosListos = true;
+      const R = Math.max(3, Math.round(dem.w / 14)), A = dem.alt, W = dem.w, H = dem.h, picos = [];
+      for (let j = R; j < H - R; j += 2) for (let i = R; i < W - R; i += 2) {
+        const v = A[j * W + i];
+        let max = true;
+        for (let dj = -R; dj <= R && max; dj += 2) for (let di = -R; di <= R; di += 2) if (A[(j + dj) * W + i + di] > v) { max = false; break; }
+        if (max) picos.push([-25 + (i / (W - 1)) * 50, -37.25 + (j / (H - 1)) * 28.5, v]);
+      }
+      picos.sort((a, b) => b[2] - a[2]);
+      picos.slice(0, 4).forEach((p) => { nuevaCota(p[0], p[1], p[2]); cotas[cotas.length - 1].portada = true; });
+      // rebecos de pie en cimas secundarias, lejos de las cotas para no amontonar
+      const cimas = picos.slice(0, 4);
+      for (const p of picos.slice(4)) {
+        if (rebecos.length >= 3) break;
+        if ([...cimas, ...rebecos.map((r) => [r.X, r.Z])].some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 5)) continue;
+        rebecos.push({ X: p[0], Z: p[1], el: nuevo("path", { class: "mapa-rebeco" }, gDetalles) });
+      }
+    };
+    const rebecoD = (x, y, s, f) => {
+      const X = (u) => (x + u * s * f).toFixed(1), Y = (v) => (y - v * s).toFixed(1);
+      // silueta rellena: lomo, cuello alzado, cabeza, cuernos en gancho y cuatro patas finas
+      return `M${X(-0.5)} ${Y(0.5)}Q${X(-0.12)} ${Y(0.64)} ${X(0.26)} ${Y(0.55)}L${X(0.36)} ${Y(0.8)}Q${X(0.46)} ${Y(0.9)} ${X(0.62)} ${Y(0.8)}L${X(0.6)} ${Y(0.74)}L${X(0.46)} ${Y(0.7)}L${X(0.36)} ${Y(0.42)}Q${X(-0.04)} ${Y(0.33)} ${X(-0.44)} ${Y(0.38)}Z`
+        + `M${X(0.44)} ${Y(0.86)}Q${X(0.44)} ${Y(1.06)} ${X(0.34)} ${Y(1.02)}`
+        + `M${X(0.3)} ${Y(0.42)}L${X(0.33)} ${Y(0)}M${X(0.2)} ${Y(0.4)}L${X(0.17)} ${Y(0)}M${X(-0.32)} ${Y(0.38)}L${X(-0.38)} ${Y(0)}M${X(-0.22)} ${Y(0.37)}L${X(-0.2)} ${Y(0)}`;
+    };
+
+    // ---- bosques: arboledas de abetos en la ladera de detrás de cada proyecto ----
+    const arboles = [];
+    const gauss = (a, b) => Math.sqrt(-2 * Math.log(Math.max(1e-6, a))) * Math.cos(6.2832 * b);
+    paradas.forEach((p, k) => {
+      if (!p.marca || p.tipo !== "punto" || p.z == null) return;
+      const lado = Math.sign(p.marca.x) || (k % 2 ? 1 : -1);
+      const grupos = [[p.marca.x + lado * 5, p.z - 10, 3.2, 70], [p.marca.x - lado * 13, p.z - 15, 2.4, 40]];
+      // cada arboleda son varias manchas apretadas (como se ven los hayedos y abetales desde lejos), no una nube de puntos
+      grupos.forEach(([cx, cz, sg, nA], g) => {
+        const nM = 4 + Math.floor(azarD(k * 17 + g) * 3), manchas = [];
+        for (let m = 0; m < nM; m++) { const sm = k * 53 + g * 311 + m * 13; manchas.push([cx + gauss(azarD(sm), azarD(sm + 1)) * sg * 1.2, cz + gauss(azarD(sm + 2), azarD(sm + 3)) * sg * 0.75, 0.45 + azarD(sm + 4) * 0.5]); }
+        for (let q = 0; q < nA * 1.4; q++) {
+          const sem = k * 131 + g * 977 + q * 7, mm = manchas[q % nM];
+          const X = mm[0] + gauss(azarD(sem), azarD(sem + 1)) * mm[2] * 1.4, Z = mm[1] + gauss(azarD(sem + 2), azarD(sem + 3)) * mm[2];
+          if (arboles.some((a) => Math.abs(a[0] - X) < 0.32 && Math.abs(a[2] - Z) < 0.22)) continue;
+          if (enRio(X, Z, 3.2) || enLago(X, Z, 1.2) || cercaPin(X, Z, 3.4) || cercaTitulo(X, Z, 2) || (zCosta > -1e4 && Z < orillaJ(X) + 5)) continue;
+          const h = alturaJ(X, Z);
+          if (h < 0.12 || h > 1.1) continue;
+          arboles.push([X, h * EXAG, Z, 0.75 + azarD(sem + 4) * 0.5]);
+        }
+      });
+    });
+    // de lejos hacia cerca, para que los árboles de delante tapen a los de detrás
+    arboles.sort((a, b) => a[2] - b[2]);
+
+    // ---- la costa: faro con su haz, un pueblo en la desembocadura, estelas y espuma ----
+    const faro = zCosta > -1e4 ? (() => {
+      const X = -9, Z = orillaJ(-9) + 1.4;
+      const def = nuevo("defs", {}, gDetalles.ownerSVGElement);
+      const grad = nuevo("linearGradient", { id: "mapa-haz-grad", gradientUnits: "userSpaceOnUse" }, def);
+      nuevo("stop", { offset: "0", class: "mapa-haz__luz" }, grad);
+      nuevo("stop", { offset: "1", class: "mapa-haz__fin" }, grad);
+      return {
+        X, Z, grad,
+        haz: nuevo("path", { class: "mapa-haz", fill: "url(#mapa-haz-grad)" }, gDetalles),
+        el: nuevo("path", { class: "mapa-faro" }, gDetalles),
+        bandas: nuevo("path", { class: "mapa-faro__bandas" }, gDetalles),
+      };
+    })() : null;
+    // el pueblo: casas apiñadas a las dos orillas de la desembocadura y la iglesia junto al mar
+    const casas = [];
+    if (zCosta > -1e4) {
+      // como Gijón: el grueso del pueblo al oeste de la ría y un barrio pequeño al otro lado
+      const zb = zCosta + 4.5, xr = rioXJ(zb) < 1e3 ? rioXJ(zb) : 4;
+      for (let q = 0; q < 400 && casas.length < 34; q++) {
+        const xb = xr + (azarD(q * 31) < 0.75 ? -(anchoRio(zb) + 6.5) : anchoRio(zb) + 5.5);
+        // sin casas perdidas: nada más allá de 1,6 sigmas del centro del barrio
+        const g1 = Math.max(-1.6, Math.min(1.6, gauss(azarD(q * 11 + 3), azarD(q * 13 + 5)))), g2 = Math.max(-1.6, Math.min(1.6, gauss(azarD(q * 17 + 7), azarD(q * 19 + 9))));
+        const X = xb + g1 * 2.6, Z = zb + g2 * 1.7;
+        if (Z < orillaJ(X) + 1.4 || enRio(X, Z, anchoRio(Z) + 3.2) || cercaPin(X, Z, 5.5) || casas.some((c) => Math.abs(c[0] - X) < 0.95 && Math.abs(c[1] - Z) < 0.7)) continue;
+        casas.push([X, Z, 0.75 + azarD(q * 3) * 0.45, azarD(q * 23) < 0.35 ? 1 : 0, azarD(q * 29) < 0.5 ? 1 : -1]);
+      }
+      // la iglesia, en el extremo del pueblo que da al mar
+      if (casas.length) {
+        // la casa más cercana al mar que deje sitio a la nave sin pisar el pin
+        const sitio = casas.filter((c) => !cercaPin(c[0] - 1.6, c[1], 6.5)).sort((a, b) => (a[1] - orillaJ(a[0])) - (b[1] - orillaJ(b[0])))[0];
+        if (sitio) casas.push([sitio[0] - 1.6, Math.max(orillaJ(sitio[0] - 1.6) + 1.6, sitio[1] - 0.6), 1.1, 2, 1]);
+      }
+      casas.sort((a, b) => a[1] - b[1]);
+    }
+    for (const b of barcos) b.estela = nuevo("path", { class: "mapa-estela" }, gDetalles);
+    const estrellas = Array.from({ length: 110 }, (_, k) => [azarD(k * 17 + 1), azarD(k * 29 + 2) * 0.5, azarD(k * 5 + 3) * 6.28, 0.5 + azarD(k * 13) * 0.9]);
+
+    // ---- viento real en Gijón (Open-Meteo, sin datos del visitante); se guarda media hora ----
+    let viento = 0, vientoS = 0;
+    const leerViento = (d) => { viento = limitar((d?.current?.wind_speed_10m ?? 0) / 35); };
+    if (!reducir) {
+      let guardado = null;
+      try { guardado = JSON.parse(sessionStorage.getItem("pn-viento") || "null"); } catch (e) {}
+      if (guardado && Date.now() - guardado.t < 18e5) leerViento(guardado.d);
+      else fetch("https://api.open-meteo.com/v1/forecast?latitude=43.54&longitude=-5.66&current=wind_speed_10m,wind_direction_10m")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => { if (!d) return; leerViento(d); try { sessionStorage.setItem("pn-viento", JSON.stringify({ t: Date.now(), d })); } catch (e) {} })
+        .catch(() => {});
+    }
+    // niebla de valle según la hora: mucha al amanecer, poca a mediodía
+    const NEBLINA = { alba: 1, dia: 0.45, tarde: 0.65, noche: 0.55 }[luz] ?? 0.45;
+
+    // ---- ratón: altímetro, sustos de los pájaros y ondas al hacer clic ----
+    const altimetro = document.createElement("div");
+    altimetro.className = "mapa-altimetro";
+    capa.appendChild(altimetro);
+    let sobreUI = true, ratonXY = null;
+    const INTERACTIVO = "a, button, input, textarea, select, label, .burbuja, .cabecera, .mapa-riel, .mapa-pin, .portada__texto";
+    addEventListener("pointermove", (e) => { ratonXY = [e.clientX, e.clientY]; sobreUI = e.pointerType !== "mouse" || !!e.target.closest?.(INTERACTIVO); }, { passive: true });
+    document.addEventListener("pointerleave", () => { ratonXY = null; });
+    const ondasClic = [];
+    addEventListener("pointerdown", (e) => {
+      if (reducir || e.button > 0 || e.target.closest?.(INTERACTIVO)) return;
+      // si el clic cae sobre el terreno, la onda se apoya en él y sigue el relieve
+      ondasClic.push({ x: e.clientX, y: e.clientY, t: performance.now(), W: cursorAlt != null ? cursorKm.slice() : null });
+      if (ondasClic.length > 4) ondasClic.shift();
+      pedir();
+    }, { passive: true });
+    const brujula = document.querySelector(".portada__bajar");
+    let rumbo = 180, cajaBrujula = null, cuentaBrujula = 0;
+
+    // desde la portada, lo que queda detrás de los Picos no se ve: se mira si la visual choca con el relieve real
+    const tapadoPorPicos = (ojo, P) => {
+      if (ojo[2] < -37.25 || P[2] > -30) return false;
+      for (let i = 1; i < 18; i++) {
+        const f = i / 18, z = mezclar(ojo[2], P[2], f);
+        if (z > -8.75 || z < -37.25) continue;
+        const x = mezclar(ojo[0], P[0], f);
+        if (x > -25 && x < 25 && alturaJ(x, z) * EXAG + 0.15 > mezclar(ojo[1], P[1], f)) return true;
+      }
+      return false;
+    };
+
+    // lo que va en el SVG (se llama con la cámara de cada fotograma)
+    function extrasSVG(vp, ojo, niebla, n, presencia, tt, dt) {
+      buscarPicos();
+      vientoS += (viento - vientoS) * 0.02;
+      const nieblaO = (P) => 1 - limitar((Math.hypot(P[0] - ojo[0], P[1] - ojo[1], P[2] - ojo[2]) - niebla * 0.5) / (niebla * 0.42));
+      const fuera = (s) => s[2] < 0.5 || s[0] < -60 || s[0] > vw + 60 || s[1] < -60 || s[1] > vh + 60;
+
+      // senda: tres trazos según la distancia, cortados donde no se ve
+      const d = ["", "", ""], ultimo = [-9, -9, -9];
+      for (let k = 0; k < senda.length; k++) {
+        const s = senda[k];
+        if (s.oculto || Math.abs(s.z - ojo[2]) > niebla * 1.05) continue;
+        if (!s.y) s.y = alturaJ(s.x, s.z) * EXAG + 0.06;
+        // lo que queda detrás de la sierra solo aparece cuando la cámara ya la ha cruzado
+        const P = [s.x, s.y, s.z], o = nieblaO(P) * (s.z < -37.25 ? limitar((-20 - ojo[2]) / 17) : 1);
+        if (o < 0.05 || tapadoPorPicos(ojo, P)) continue;
+        const q = enPantalla(vp, P);
+        if (fuera(q)) continue;
+        const b = o > 0.66 ? 0 : o > 0.33 ? 1 : 2;
+        d[b] += (ultimo[b] === k - 1 ? "L" : "M") + q[0].toFixed(1) + " " + q[1].toFixed(1);
+        ultimo[b] = k;
+      }
+      sendaEl.forEach((el, k) => el.setAttribute("d", d[k] || "M0 0"));
+
+      // puentes: de piedra, a la asturiana (como el de Cangas de Onís): tablero con lomo, un arco alto y pretil macizo.
+      // el cuerpo va relleno de papel para tapar las líneas del cauce
+      for (const pt of puentes) {
+        const yA = alturaJ(...pt.A) * EXAG, yB = alturaJ(...pt.B) * EXAG, yd = Math.max(yA, yB) + 0.08;
+        const yLecho = Math.min(alturaJ(...pt.M) * EXAG, yd - 0.45);
+        const p3 = (E, y) => enPantalla(vp, [E[0], y, E[1]]);
+        // el arco arranca junto al agua y su clave queda justo bajo el tablero
+        const yS = yLecho + 0.08, a = p3(pt.A, yd), b = p3(pt.B, yd), aL = p3(pt.A, yS), bL = p3(pt.B, yS);
+        const ctl = p3(pt.M, 2 * (yd - 0.14) - yS), o = nieblaO([pt.M[0], yd, pt.M[1]]);
+        if (o < 0.05 || [a, b, aL, bL].some(fuera) || ctl[2] < 0.5 || Math.hypot(b[0] - a[0], b[1] - a[1]) > vw * 0.6) { pt.el.style.display = pt.bar.style.display = "none"; continue; }
+        pt.el.style.display = pt.bar.style.display = "";
+        const f = (q) => q[0].toFixed(1) + " " + q[1].toFixed(1);
+        const en = (t) => [mezclar(pt.A[0], pt.B[0], t), mezclar(pt.A[1], pt.B[1], t)];
+        const lomo = 0.38, pretil = 0.24, N = 14;
+        const yT = (t) => yd + lomo * Math.sin(Math.PI * t);
+        const yClave = yd + lomo - 0.22, ARR = 0.13;
+        // contorno: lo alto del pretil de orilla a orilla, baja al agua en el estribo, el arco de vuelta y el otro estribo
+        let dC = "";
+        for (let i = 0; i <= N; i++) { const t = i / N; dC += (i ? "L" : "M") + f(p3(en(t), yT(t) + pretil)); }
+        dC += "L" + f(bL) + "L" + f(p3(en(1 - ARR), yS));
+        for (let i = 1; i < N; i++) { const u = 1 - i / N, t = mezclar(ARR, 1 - ARR, u); dC += "L" + f(p3(en(t), yS + (yClave - yS) * Math.pow(Math.sin(Math.PI * u), 0.75))); }
+        dC += "L" + f(p3(en(ARR), yS)) + "L" + f(aL) + "Z";
+        pt.el.setAttribute("d", dC);
+        // la línea del tablero (donde se pisa) por dentro del pretil
+        let dB = "";
+        for (let i = 0; i <= N; i++) { const t = i / N; dB += (i ? "L" : "M") + f(p3(en(t), yT(t))); }
+        // dovelas: marcas cortas alrededor del arco, si el puente se ve lo bastante grande
+        if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 70) {
+          for (let k = 1; k < 8; k++) {
+            const u = k / 8, t = mezclar(ARR, 1 - ARR, u), y0 = yS + (yClave - yS) * Math.pow(Math.sin(Math.PI * u), 0.75);
+            dB += "M" + f(p3(en(t), y0)) + "L" + f(p3(en(mezclar(t, 0.5, -0.06)), y0 + 0.13));
+          }
+        }
+        pt.bar.setAttribute("d", dB);
+        pt.el.style.opacity = pt.bar.style.opacity = (o * 0.9).toFixed(3);
+      }
+
+      // cotas: la tinta se apaga antes que las líneas, para que no floten sobre cimas que ya no se ven
+      for (const c of cotas) {
+        // las cimas de la portada se leen de perfil; vistas desde encima, la cota flotaría sobre la ladera
+        const P = [c.X, c.h * EXAG + 0.15, c.Z], s = enPantalla(vp, P);
+        const pend = (ojo[1] - P[1]) / Math.max(1, Math.hypot(ojo[0] - P[0], ojo[2] - P[2]));
+        const o = nieblaO(P) * (c.portada ? 1 - suave(limitar((pend - 0.18) / 0.22)) : 1);
+        // la etiqueta no cabe pegada al borde derecho: mejor no enseñarla a medias
+        if (o < 0.08 || fuera(s) || s[0] > vw - 52 || s[0] < 8) { c.g.style.display = "none"; continue; }
+        c.g.style.display = "";
+        c.g.setAttribute("transform", `translate(${s[0].toFixed(1)} ${s[1].toFixed(1)})`);
+        c.g.style.opacity = (o * o * 0.9).toFixed(3);
+      }
+
+      // rebecos: se giran hacia donde pasa la cámara
+      for (const r of rebecos) {
+        const h = alturaJ(r.X, r.Z), P = [r.X, h * EXAG - 0.1, r.Z], s = enPantalla(vp, P);
+        const pend = (ojo[1] - P[1]) / Math.max(1, Math.hypot(ojo[0] - P[0], ojo[2] - P[2]));
+        const o = nieblaO(P) * (1 - suave(limitar((pend - 0.18) / 0.22)));
+        if (o < 0.15 || fuera(s)) { r.el.style.display = "none"; continue; }
+        r.el.style.display = "";
+        const t = Math.min(14, Math.max(9, 340 / s[2]));
+        r.f = (r.f ?? 1) + ((ojo[0] > r.X ? 1 : -1) - (r.f ?? 1)) * 0.06;
+        r.el.setAttribute("d", rebecoD(s[0], s[1], t, Math.abs(r.f) < 0.15 ? Math.sign(r.f || 1) * 0.15 : r.f));
+        r.el.style.opacity = (o * o).toFixed(3);
+      }
+      // faro: torre troncocónica con dos bandas, galería, linterna y cúpula; el haz barre el mar y se apaga a lo lejos
+      if (faro) {
+        const h = alturaJ(faro.X, faro.Z) * EXAG, B = [faro.X, h, faro.Z], T = [faro.X, h + 1.5, faro.Z];
+        const sb = enPantalla(vp, B), st = enPantalla(vp, T), o = nieblaO(B), H = sb[1] - st[1];
+        // de cerca la torre se deforma: solo se dibuja cuando queda pequeña, en el horizonte
+        if (o < 0.05 || fuera(sb) || fuera(st) || H > 110 || H < 3) { faro.el.style.display = faro.bandas.style.display = faro.haz.style.display = "none"; }
+        else {
+          faro.el.style.display = faro.bandas.style.display = faro.haz.style.display = "";
+          const w = Math.max(2, H * 0.15), GAL = 0.78;
+          const pt = (f, k) => (mezclar(sb[0], st[0], f) + k).toFixed(1) + " " + mezclar(sb[1], st[1], f).toFixed(1);
+          const ancho = (f) => mezclar(w, w * 0.62, f / GAL);
+          const trapecio = (f0, f1) => `M${pt(f0, -ancho(f0))}L${pt(f1, -ancho(f1))}L${pt(f1, ancho(f1))}L${pt(f0, ancho(f0))}Z`;
+          faro.el.setAttribute("d", trapecio(0, GAL)
+            + `M${pt(GAL, -w * 0.95)}L${pt(GAL, w * 0.95)}`
+            + `M${pt(GAL, -w * 0.4)}L${pt(0.92, -w * 0.4)}L${pt(0.92, w * 0.4)}L${pt(GAL, w * 0.4)}`
+            + `M${pt(0.92, -w * 0.5)}Q${pt(1.04, 0)} ${pt(0.92, w * 0.5)}Z`);
+          faro.bandas.setAttribute("d", trapecio(0.2, 0.33) + trapecio(0.48, 0.61));
+          const lamp = [T[0], h + 1.5 * 0.86, T[2]], a = -Math.PI / 2 + Math.sin(tt * 0.35) * 1.25;
+          const fin = (da) => enPantalla(vp, [lamp[0] + Math.cos(a + da) * 30, lamp[1] - 0.6, lamp[2] + Math.sin(a + da) * 30]);
+          const sl = enPantalla(vp, lamp), f1 = fin(-0.06), f2 = fin(0.06);
+          if (f1[2] > 0.5 && f2[2] > 0.5) {
+            faro.haz.setAttribute("d", `M${sl[0].toFixed(1)} ${sl[1].toFixed(1)}L${f1[0].toFixed(1)} ${f1[1].toFixed(1)}L${f2[0].toFixed(1)} ${f2[1].toFixed(1)}Z`);
+            faro.grad.setAttribute("x1", sl[0].toFixed(1)); faro.grad.setAttribute("y1", sl[1].toFixed(1));
+            faro.grad.setAttribute("x2", ((f1[0] + f2[0]) / 2).toFixed(1)); faro.grad.setAttribute("y2", ((f1[1] + f2[1]) / 2).toFixed(1));
+          } else faro.haz.style.display = "none";
+          faro.el.style.opacity = faro.bandas.style.opacity = o.toFixed(3);
+          faro.haz.style.opacity = o.toFixed(3);
+        }
+      }
+
+      // estelas detrás de los veleros: una uve corta que se abre y se pierde
+      for (const b of barcos) {
+        const v = Math.cos(tt * 0.05 + b.t), sx = b.x + Math.sin(tt * 0.05 + b.t) * 3, dir = v >= 0 ? 1 : -1;
+        // la uve nace en la popa: el casco se dibuja en píxeles, así que se pasa su largo a unidades del mapa
+        const sB = enPantalla(vp, [sx, -0.1, b.z]), sU = enPantalla(vp, [sx + 1, -0.1, b.z]);
+        const tB = Math.min(16, Math.max(3, 300 * b.t / Math.max(0.5, sB[2]))), popa = Math.min(3, (0.8 * tB) / Math.max(1, Math.abs(sU[0] - sB[0])));
+        const P = [sx - dir * popa, -0.08, b.z], o = nieblaO(P) * (b.visible ?? 1);
+        const s0 = enPantalla(vp, P), s1 = enPantalla(vp, [sx - dir * (popa + 3.4), -0.08, b.z - 0.75]), s2 = enPantalla(vp, [sx - dir * (popa + 3.4), -0.08, b.z + 0.75]);
+        if (o < 0.05 || fuera(s0) || s1[2] < 0.5 || s2[2] < 0.5) { b.estela.style.display = "none"; continue; }
+        b.estela.style.display = "";
+        b.estela.setAttribute("d", `M${s1[0].toFixed(1)} ${s1[1].toFixed(1)}L${s0[0].toFixed(1)} ${s0[1].toFixed(1)}L${s2[0].toFixed(1)} ${s2[1].toFixed(1)}`);
+        b.estela.style.opacity = (o * Math.min(1, Math.abs(v) * 2) * 0.55).toFixed(3);
+      }
+
+      // altímetro junto al cursor
+      if (ratonXY && !sobreUI && cursorAlt != null && !reducir) {
+        // cerca del mar el relieve está exagerado para que se lea: los metros se rebajan hasta la costa
+        const fC = zCosta > -1e4 && cursorKm ? mezclar(0.3, 1, limitar((cursorKm[1] - zCosta) / 60)) : 1;
+        altimetro.textContent = cursorAlt <= 0.005 ? "nivel del mar" : fmtM(Math.max(1, cursorAlt * 1000 * fC)) + " m";
+        altimetro.style.transform = `translate(${(ratonXY[0] + 16).toFixed(0)}px, ${(ratonXY[1] + 14).toFixed(0)}px)`;
+        altimetro.classList.add("visible");
+      } else altimetro.classList.remove("visible");
+
+      // brújula de la portada: apunta a la siguiente parada
+      if (brujula && n <= 1) {
+        if (!cajaBrujula || ++cuentaBrujula % 30 === 0) { const r = brujula.getBoundingClientRect(); cajaBrujula = [r.left + r.width / 2, r.top + r.height / 2]; }
+        const sig = paradas[Math.min(paradas.length - 1, n + 1)];
+        let obj = 180;
+        if (sig.pose) {
+          const s = enPantalla(vp, sig.pose.T);
+          if (s[2] > 0.5) obj = (Math.atan2(s[0] - cajaBrujula[0], -(s[1] - cajaBrujula[1])) * 180) / Math.PI;
+        }
+        rumbo += ((((obj - rumbo) % 360) + 540) % 360 - 180) * 0.08;
+        brujula.style.setProperty("--rumbo", rumbo.toFixed(1) + "deg");
+      }
+    }
+
+    // lo que va en el lienzo de puntos (después de las figuras)
+    function extrasLienzo(vp, ojo, niebla, n, presencia, tt) {
+      const nieblaO = (P) => 1 - limitar((Math.hypot(P[0] - ojo[0], P[1] - ojo[1], P[2] - ojo[2]) - niebla * 0.5) / (niebla * 0.42));
+      cP.fillStyle = COL.tinta; cP.strokeStyle = COL.tinta;
+
+      // estrellas de noche, solo por encima del horizonte
+      if (luz === "noche") {
+        const hz = enPantalla(vp, [ojo[0], (n === 0 ? 2.8 : 1.6) * EXAG, ojo[2] - niebla * 0.9]);
+        // en la portada, el cielo es la franja que queda sobre los Picos
+        const techo = n === 0 ? vh * (movil ? 0.27 : 0.17) : hz[2] > 0.5 ? hz[1] - 14 : vh * 0.3;
+        for (const [u, v, f, r] of estrellas) {
+          const y = CABECERA + v * 2 * (techo - CABECERA);
+          if (y > techo || techo <= CABECERA) continue;
+          cP.globalAlpha = 0.7 * limitar((techo - y) / 24) * (0.55 + 0.45 * Math.sin(tt * 1.3 + f));
+          cP.beginPath(); cP.arc(u * vw, y, r, 0, Math.PI * 2); cP.fill();
+        }
+      }
+
+      // bosques: abetos de tinta (un triángulo y un tronco), en cuatro tandas según la niebla
+      const tandas = [[], [], [], []];
+      for (const a of arboles) {
+        if (Math.abs(a[2] - ojo[2]) > niebla) continue;
+        const o = nieblaO(a);
+        if (o < 0.08) continue;
+        const s = enPantalla(vp, a);
+        if (s[2] < 0.5 || s[0] < -8 || s[0] > vw + 8 || s[1] < -8 || s[1] > vh + 12) continue;
+        tandas[Math.min(3, Math.floor(o * 4))].push([s[0], s[1], Math.min(5.5, Math.max(0.9, (125 * a[3]) / s[2]))]);
+      }
+      cP.lineCap = "round";
+      tandas.forEach((lista, k) => {
+        if (!lista.length) return;
+        cP.beginPath();
+        // de cerca el abeto lleva dos pisos de ramas; de lejos basta un triángulo
+        for (const [x, y, r] of lista) {
+          if (r > 2.2) {
+            cP.moveTo(x, y - r * 3.2); cP.lineTo(x - r * 0.72, y - r * 1.75); cP.lineTo(x + r * 0.72, y - r * 1.75); cP.closePath();
+            cP.moveTo(x, y - r * 2.35); cP.lineTo(x - r, y - r * 0.55); cP.lineTo(x + r, y - r * 0.55); cP.closePath();
+          } else { cP.moveTo(x, y - r * 3.1); cP.lineTo(x - r, y - r * 0.55); cP.lineTo(x + r, y - r * 0.55); cP.closePath(); }
+        }
+        cP.globalAlpha = 0.7 * (k + 0.5) / 4; cP.fill();
+        cP.beginPath();
+        for (const [x, y, r] of lista) { cP.moveTo(x, y - r * 0.55); cP.lineTo(x, y); }
+        cP.lineWidth = 1; cP.stroke();
+      });
+
+      // pueblo: casas con tejado a dos aguas (alguna con chimenea), la iglesia con su torre; de noche, ventanas encendidas
+      if (casas.length && Math.abs(ojo[2] - zCosta) < niebla * 1.1) {
+        cP.lineWidth = 1; cP.lineJoin = "round";
+        for (const [X, Z, k, tipo, lado] of casas) {
+          const P = [X, alturaJ(X, Z) * EXAG, Z], o = nieblaO(P);
+          if (o < 0.08) continue;
+          const s = enPantalla(vp, P);
+          if (s[2] < 0.5 || s[0] < -20 || s[0] > vw + 20 || s[1] < -40 || s[1] > vh + 20) continue;
+          const t = Math.min(movil ? 10 : 15, Math.max(2.2, (360 * k) / s[2])), x = s[0], y = s[1];
+          cP.globalAlpha = o;
+          cP.beginPath();
+          if (tipo === 2) {
+            // iglesia: nave alargada y torre con chapitel al lado del mar
+            const tx = x - lado * t * 1.15;
+            cP.moveTo(x - t * 1.5, y); cP.lineTo(x - t * 1.5, y - t * 1.05); cP.lineTo(x, y - t * 1.75); cP.lineTo(x + t * 1.5, y - t * 1.05); cP.lineTo(x + t * 1.5, y); cP.closePath();
+            cP.moveTo(tx - t * 0.42, y); cP.lineTo(tx - t * 0.42, y - t * 2.7); cP.lineTo(tx, y - t * 3.7); cP.lineTo(tx + t * 0.42, y - t * 2.7); cP.lineTo(tx + t * 0.42, y); cP.closePath();
+          } else {
+            cP.moveTo(x - t, y); cP.lineTo(x - t, y - t); cP.lineTo(x, y - t * 1.7); cP.lineTo(x + t, y - t); cP.lineTo(x + t, y); cP.closePath();
+          }
+          cP.fillStyle = COL.papel; cP.fill(); cP.stroke();
+          if (tipo === 1) { const cx = x + lado * t * 0.5; cP.beginPath(); cP.moveTo(cx - t * 0.13, y - t * 1.28); cP.lineTo(cx - t * 0.13, y - t * 1.62); cP.lineTo(cx + t * 0.13, y - t * 1.62); cP.lineTo(cx + t * 0.13, y - t * 1.14); cP.stroke(); }
+          if (tipo === 2) { const tx = x - lado * t * 1.15; cP.beginPath(); cP.moveTo(tx, y - t * 3.7); cP.lineTo(tx, y - t * 4.3); cP.moveTo(tx - t * 0.2, y - t * 4.08); cP.lineTo(tx + t * 0.2, y - t * 4.08); cP.stroke(); }
+          if (luz === "noche" && t > 3 && azarD(X * 7 + Z) > 0.3) {
+            cP.fillStyle = COL.luz;
+            cP.globalAlpha = o * (0.75 + 0.25 * Math.sin(tt * 0.7 + X * 3));
+            cP.fillRect(x - t * 0.18, y - t * 0.62, t * 0.36, t * 0.34);
+          }
+          cP.fillStyle = COL.tinta;
+        }
+      }
+
+      // espuma: rayitas que rompen en la orilla y se retiran; con viento, más mar
+      if (zCosta > -1e4 && Math.abs(ojo[2] - zCosta) < niebla * 1.2) {
+        cP.lineCap = "round";
+        for (let fila = 0; fila < 3; fila++) {
+          cP.beginPath();
+          let oE = 0, grosor = 0, nG = 0;
+          for (let X = -46; X <= 46; X += 0.5) {
+            const vaiven = 0.5 + 0.5 * Math.sin(tt * (0.8 + 0.5 * viento) + X * 0.37 + fila * 2.1);
+            // cada rayita con su propio largo y su sitio: así no parece una línea discontinua
+            const az = azarD(Math.round(X * 2) * 7 + fila * 131);
+            if (vaiven < 0.22 || az < 0.22) continue;
+            const zf = (x) => orillaJ(x) - 0.45 - fila * 1.05 - vaiven * (0.8 + 0.8 * viento) + (az - 0.5) * 0.5;
+            const l = (0.05 + 0.1 * vaiven) * (0.5 + az), P = [X, -0.06, zf(X)], o = nieblaO(P);
+            if (o < 0.08) continue;
+            const a = enPantalla(vp, [X - l, -0.06, zf(X - l)]), b = enPantalla(vp, [X + l, -0.06, zf(X + l)]);
+            if (a[2] < 0.5 || b[2] < 0.5 || Math.max(a[0], b[0]) < -4 || Math.min(a[0], b[0]) > vw + 4) continue;
+            cP.moveTo(a[0], a[1]); cP.lineTo(b[0], b[1]);
+            oE = Math.max(oE, o); grosor += Math.min(1.5, Math.max(0.6, 60 / a[2])); nG++;
+          }
+          if (!nG) continue;
+          cP.lineWidth = grosor / nG; cP.globalAlpha = [0.5, 0.32, 0.18][fila] * oE; cP.stroke();
+        }
+      }
+
+      // firma en tinta sobre el acantilado, que se escribe al llegar a la costa
+      const costaP = paradas[paradas.length - 1];
+      firmaCaja = null;
+      if (costaP.tipo === "costa") {
+        const pres = presencia(costaP.n);
+        if (pres > 0.02) {
+          const X = 6, Z = zCosta - 3, P = [X, 2.6, Z];
+          const s = enPantalla(vp, P), s2 = enPantalla(vp, [X + 8, P[1], Z]);
+          if (s[2] > 0.5) {
+            const ancho = Math.min(vw * (movil ? 0.5 : 0.22), Math.max(90, Math.abs(s2[0] - s[0]))), tam = ancho / 5.2;
+            cP.save();
+            cP.font = `400 ${tam.toFixed(0)}px "Segoe Script", "Brush Script MT", "Snell Roundhand", "Dancing Script", cursive`;
+            const w = cP.measureText("Pelayo Naredo").width, escribe = reducir ? 1 : limitar(pres * 1.5 - 0.35);
+            s[0] = Math.min(Math.max(s[0], w / 2 + 18), vw - w / 2 - 28);
+            firmaCaja = [s[0] - w / 2 - 12, s[1] - tam * 1.3, s[0] + w / 2 + 12, s[1] + tam * 0.6];
+            cP.beginPath(); cP.rect(s[0] - w / 2 - 4, s[1] - tam * 1.4, (w + tam) * escribe, tam * 2.4); cP.clip();
+            cP.globalAlpha = 0.9 * nieblaO(P);
+            cP.textAlign = "center"; cP.textBaseline = "alphabetic";
+            cP.fillText("Pelayo Naredo", s[0], s[1]);
+            cP.lineWidth = Math.max(1, tam / 22); cP.lineCap = "round";
+            cP.beginPath(); cP.moveTo(s[0] - w * 0.42, s[1] + tam * 0.32); cP.quadraticCurveTo(s[0], s[1] + tam * 0.12, s[0] + w * 0.5, s[1] + tam * 0.36); cP.stroke();
+            cP.restore();
+          }
+        }
+      }
+
+      // ondas de puntos al hacer clic
+      const ahora = performance.now();
+      for (let k = ondasClic.length - 1; k >= 0; k--) {
+        const o = ondasClic[k], e = (ahora - o.t) / 1400;
+        if (e >= 1) { ondasClic.splice(k, 1); continue; }
+        for (const [ret, nP] of [[0, 36], [0.18, 24]]) {
+          const ee = limitar((e - ret) / (1 - ret));
+          if (ee <= 0) continue;
+          const crece = 1 - Math.pow(1 - ee, 3);
+          cP.globalAlpha = 0.75 * (1 - ee);
+          cP.beginPath();
+          for (let q = 0; q < nP; q++) {
+            const an = (q / nP) * Math.PI * 2 + ret * 3;
+            let x, y, r = 1.6;
+            if (o.W) {
+              const R = 0.25 + 4 * crece, X = o.W[0] + Math.cos(an) * R, Z = o.W[1] + Math.sin(an) * R;
+              const s = enPantalla(vp, [X, alturaJ(X, Z) * EXAG + 0.05, Z]);
+              if (s[2] < 0.5) continue;
+              x = s[0]; y = s[1]; r = Math.min(2.4, Math.max(1, 90 / s[2]));
+            } else { const R = 6 + 120 * crece; x = o.x + Math.cos(an) * R; y = o.y + Math.sin(an) * R; }
+            cP.moveTo(x + r, y); cP.arc(x, y, r, 0, Math.PI * 2);
+          }
+          cP.fill();
+        }
+      }
+      if (ondasClic.length) pedir();
+      cP.globalAlpha = 1;
+    }
+
     // riel del recorrido, al borde derecho: una marca por parada, las secciones con nombre
     const riel = document.createElement("div");
     riel.className = "mapa-riel";
@@ -640,7 +1502,7 @@
     document.body.appendChild(riel);
 
     // enlaces de la cabecera que llevan a una sección de esta página
-    const enlacesCabecera = [...document.querySelectorAll('.cabecera a[href^="#"]')];
+    const enlacesCabecera = [...document.querySelectorAll('.cabecera a[href^="#"], .cabecera a[data-seccion]')];
 
     // ---- medidas: poses de cámara, tamaños de las burbujas y longitud del recorrido ----
     let total = 0, midiendo = false;
@@ -655,6 +1517,8 @@
     }
     function pose(p) {
       const asp = vw / vh, th = Math.tan(fov / 2);
+      // en el móvil, un poco más lejos y hacia el pueblo, para que quepan el pin y las casas
+      if (p.tipo === "costa") return conDesvio([movil ? 1.6 : 0, 0.4, p.z - 4], movil ? 37 : 28, movil ? 28 : 24, 18, 0, movil ? 0.05 : 0.1);
       if (p.tipo === "portada") return { T: [2, 1.8 * EXAG * 0.5, -15], d: 31 * (movil ? 1.15 : 1), i: 21, r: -12 };
       if (p.tipo === "titulo") {
         const d = Math.max(movil ? 14 : 22, (tituloAncho() * (movil ? 0.52 : 0.7)) / (th * asp));
@@ -824,7 +1688,8 @@
       // cabecera y riel: dónde estamos
       const sec = actual.seccion;
       for (const a of enlacesCabecera) {
-        const es = !!sec && a.getAttribute("href") === "#" + sec.id;
+        // «Fotografía» lleva a su página, pero también marca la sección de la portada
+        const es = !!sec && (a.getAttribute("href") === "#" + sec.id || a.dataset.seccion === sec.id);
         if (a.classList.contains("activo") !== es) { a.classList.toggle("activo", es); if (es) a.setAttribute("aria-current", "location"); else a.removeAttribute("aria-current"); }
       }
       const avance = limitar(y / total);
@@ -845,7 +1710,10 @@
           const ancho = movil ? 90 : 120, pasoX = ancho / (N_MUESTRAS - 1);
           return { cx: Math.round(cam[0] / pasoX) * pasoX, cz: Math.round((cam[2] - fondo * (movil ? 0.18 : 0.34)) / paso) * paso, ancho, fondo, paso };
         },
-        anchoHoja: 48, escH: 1,
+        anchoHoja: 48, escH: 1, costa: zCosta, rio: rioUni, lagos: lagosUni, viento: vientoS,
+        neblina: NEBLINA * (1 - 0.75 * avance),
+        // la sierra se levanta en cuanto se empieza a bajar, y ya está entera a mitad del primer vuelo
+        sierra: suave(limitar(y / Math.max(1, paradas[1].inicio + paradas[1].vuelo * 0.6))),
         despues: (vp, ojo, niebla) => dibujarCapa(vp, ojo, niebla, n, estar, presencia, seg),
       };
     }
@@ -865,6 +1733,75 @@
     function dibujarCapa(vp, ojo, niebla, n, estar, presencia, seg) {
       svg.setAttribute("viewBox", `0 0 ${vw} ${vh}`);
       const PALO = movil ? 2.6 : 3.4;
+      const tt = reducir ? 0 : seg;
+      const nieblaO = (P) => { const l = Math.hypot(P[0] - ojo[0], P[1] - ojo[1], P[2] - ojo[2]); return 1 - limitar((l - niebla * 0.55) / (niebla * 0.4)); };
+      extrasSVG(vp, ojo, niebla, n, presencia, tt);
+      const ratonA = ratonXY && !reducir ? ratonXY : null;
+      // los títulos ocupan en pantalla una caja: ahí los pájaros se desvanecen, para no cruzar las letras
+      const taB = tituloAncho(), cajasT = [];
+      for (const ti of titulos) {
+        let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, ok = true;
+        for (const X of [-taB / 2, taB / 2]) for (const Z of [ti.z - taB / 12.8, ti.z + taB / 12.8]) for (const Y of [0, 1.3 * EXAG]) {
+          const q = enPantalla(vp, [X, Y, Z]);
+          if (q[2] < 0.5) { ok = false; break; }
+          x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]);
+        }
+        if (ok && x1 > 0 && x0 < vw && y1 > 0 && y0 < vh) cajasT.push([x0 - 24, y0 - 24, x1 + 24, y1 + 24]);
+      }
+      const fueraTitulo = (x, y) => {
+        let f = 1;
+        for (const c of cajasT) {
+          const d = Math.min(x - c[0], c[2] - x, y - c[1], c[3] - y);
+          if (d > -20) f = Math.min(f, limitar(-d / 20));
+        }
+        // tampoco cruzan por encima de la cabeza de un pin
+        for (const mk of marcas) if (mk.pant && mk.visto) f = Math.min(f, limitar((Math.hypot(x - mk.pant[0], y - mk.pant[1]) - 16) / 22));
+        // ni por encima de las figuras de puntos
+        for (const fg of figuras) if (fg.caja) f = Math.min(f, limitar(-Math.min(x - fg.caja[0], fg.caja[2] - x, y - fg.caja[1], fg.caja[3] - y) / 20));
+        // ni por encima de la firma de la costa
+        if (firmaCaja) f = Math.min(f, limitar(-Math.min(x - firmaCaja[0], firmaCaja[2] - x, y - firmaCaja[1], firmaCaja[3] - y) / 20));
+        return f;
+      };
+      // pájaros: una uve que bate las alas, a escala con la distancia
+      for (const bd of bandadas) {
+        const R = bd.fijo ? 45 : 32;
+        // avanzan con el viento de Gijón; si el ratón pasa cerca, se asustan: suben y aceleran
+        const dtB = Math.min(0.1, Math.max(0, tt - (bd.tAnt ?? tt)));
+        bd.tAnt = tt;
+        bd.susto = (bd.susto || 0) * Math.pow(0.35, dtB);
+        bd.desp = (bd.desp || 0) + dtB * bd.v * (1 + 0.9 * vientoS + 2.4 * bd.susto);
+        const cx = ((((bd.x0 + R + bd.desp) % (2 * R)) + 2 * R) % (2 * R)) - R;
+        const borde = limitar((R - Math.abs(cx)) / 8);
+        for (const av of bd.aves) {
+          const T = bd.fijo || !bd.p.pose ? [0, 0, 0] : bd.p.pose.T;
+          const P = [T[0] + cx + av.dx, T[1] + (bd.y + av.dy + 0.25 * Math.sin(tt * 0.9 + av.fase) + bd.susto * 0.9) * (bd.gaviota ? 1 : EXAG * 0.5), T[2] + bd.z + av.dz];
+          const s = enPantalla(vp, P);
+          const dentro = s[2] > 0.5 && s[0] > -40 && s[0] < vw + 40 && s[1] > -40 && s[1] < vh + 40;
+          const o = dentro ? nieblaO(P) * borde * fueraTitulo(s[0], s[1]) : 0;
+          if (o <= 0.01) { if (av.vis !== false) { av.el.style.display = av.halo.style.display = "none"; av.vis = false; } continue; }
+          if (av.vis !== true) { av.el.style.display = av.halo.style.display = ""; av.vis = true; }
+          if (ratonA && Math.hypot(s[0] - ratonA[0], s[1] - ratonA[1]) < 80) bd.susto = 1;
+          av.ala = (av.ala || 0) + dtB * (bd.gaviota ? 4 : 7) * (1 + 1.6 * bd.susto);
+          const t = Math.min(17, Math.max(7, 380 / s[2])), bate = Math.sin(av.ala + av.fase);
+          const cy = -t * (0.12 + 0.4 * bate), x = s[0], y = s[1];
+          av.el.setAttribute("d", `M${(x - t).toFixed(1)} ${(y + t * 0.18).toFixed(1)}Q${(x - t * 0.45).toFixed(1)} ${(y + cy).toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}Q${(x + t * 0.45).toFixed(1)} ${(y + cy).toFixed(1)} ${(x + t).toFixed(1)} ${(y + t * 0.18).toFixed(1)}`);
+          av.halo.setAttribute("d", av.el.getAttribute("d"));
+          av.el.style.opacity = av.halo.style.opacity = (o * 0.9).toFixed(3);
+        }
+      }
+      // veleros: casco y vela, meciéndose
+      for (const b of barcos) {
+        const P = [b.x + Math.sin(tt * 0.05 + b.t) * 3, -0.1, b.z];
+        const s = enPantalla(vp, P);
+        // si pasa por detrás de la firma, el velero se desvanece para no tachar las letras
+        b.visible = firmaCaja ? 1 - limitar(Math.min(s[0] - firmaCaja[0], firmaCaja[2] - s[0], s[1] - firmaCaja[1], firmaCaja[3] - s[1]) / 24 + 1) : 1;
+        const o = s[2] > 0.5 ? nieblaO(P) * b.visible : 0;
+        if (o <= 0.01) { b.el.style.display = "none"; continue; }
+        b.el.style.display = "";
+        const t = Math.min(16, Math.max(3, 300 * b.t / s[2])), x = s[0], y = s[1] + Math.sin(tt * 1.3 + b.t * 4) * t * 0.06, ld = Math.sin(tt * 0.9 + b.t) * t * 0.06;
+        b.el.setAttribute("d", `M${(x - t).toFixed(1)} ${y.toFixed(1)}L${(x + t).toFixed(1)} ${y.toFixed(1)}L${(x + t * 0.7).toFixed(1)} ${(y + t * 0.3).toFixed(1)}L${(x - t * 0.75).toFixed(1)} ${(y + t * 0.3).toFixed(1)}ZM${(x - t * 0.1 + ld).toFixed(1)} ${(y - t * 1.7).toFixed(1)}L${(x - t * 0.1).toFixed(1)} ${(y - t * 0.12).toFixed(1)}L${(x + t * 0.75).toFixed(1)} ${(y - t * 0.12).toFixed(1)}Z`);
+        b.el.style.opacity = o.toFixed(3);
+      }
       for (const mk of marcas) {
         const base = [mk.x, mk.alto * EXAG, mk.z];
         const sa = enPantalla(vp, base), sb = enPantalla(vp, [mk.x, mk.alto * EXAG + PALO, mk.z]);
@@ -897,6 +1834,45 @@
           mk.texto.style.opacity = (1 - activo).toFixed(3);
         }
       }
+      // minipuntos
+      const dpr = Math.min(2, devicePixelRatio || 1);
+      if (lienzoP.width !== Math.round(vw * dpr) || lienzoP.height !== Math.round(vh * dpr)) { lienzoP.width = Math.round(vw * dpr); lienzoP.height = Math.round(vh * dpr); }
+      cP.setTransform(dpr, 0, 0, dpr, 0, 0);
+      cP.clearRect(0, 0, vw, vh);
+      const raton = pNdc && !reducir ? [((pNdc[0] + 1) / 2) * vw, ((1 - pNdc[1]) / 2) * vh] : null;
+      for (const fg of figuras) {
+        fg.caja = null;
+        const pres = presencia(fg.parada);
+        if (pres <= 0.01) continue;
+        const s = enPantalla(vp, fg.P);
+        if (s[2] < 0.5) continue;
+        const o = pres * nieblaO(fg.P);
+        if (o <= 0.01) continue;
+        const s2 = enPantalla(vp, [fg.P[0] + fg.W, fg.P[1], fg.P[2]]);
+        const tam = Math.min(movil ? vw * 0.62 : vw * 0.24, Math.hypot(s2[0] - s[0], s2[1] - s[1])), junta = reducir ? 1 : suave(limitar(pres * 1.4 - 0.25)), r = Math.max(0.7, tam / (fg.W < 10 ? 170 : 230));
+        if (o > 0.1) fg.caja = [s[0] - tam * 0.55, s[1] - tam * 0.3, s[0] + tam * 0.55, s[1] + tam * 0.3];
+        // primero un velo de papel bajo los puntos, para que no se mezclen con las curvas de nivel
+        for (const papel of [true, false]) {
+          cP.beginPath();
+          for (const d of fg.pts) {
+            const x = s[0] + d.u * tam + d.sx * (1 - junta) * tam * 0.7 + (reducir ? 0 : Math.sin(tt * 1.1 + d.fase) * 0.6);
+            const y = s[1] + d.v * tam + d.sy * (1 - junta) * tam * 0.7 + (reducir ? 0 : Math.cos(tt * 0.9 + d.fase) * 0.6);
+            if (papel) { const R = r * 2.2; cP.moveTo(x + d.ox + R, y + d.oy); cP.arc(x + d.ox, y + d.oy, R, 0, Math.PI * 2); continue; }
+            if (raton) {
+              const dx = x + d.ox - raton[0], dy = y + d.oy - raton[1], dist = Math.hypot(dx, dy);
+              if (dist < 90) { const f = ((1 - dist / 90) * 2.4) / Math.max(dist, 1); d.vx += dx * f; d.vy += dy * f; }
+            }
+            d.vx = (d.vx - d.ox * 0.05) * 0.86; d.vy = (d.vy - d.oy * 0.05) * 0.86;
+            d.ox += d.vx; d.oy += d.vy;
+            cP.moveTo(x + d.ox + r, y + d.oy); cP.arc(x + d.ox, y + d.oy, r, 0, Math.PI * 2);
+          }
+          cP.fillStyle = papel ? COL.papel : COL.tinta;
+          cP.globalAlpha = o * (papel ? 0.75 : 0.92);
+          cP.fill();
+        }
+      }
+      cP.globalAlpha = 1;
+      extrasLienzo(vp, ojo, niebla, n, presencia, tt);
       // la ruta roja que une los hitos de la trayectoria
       const hitos = paradas.find((p) => p.tipo === "hitos");
       if (hitos) {
@@ -932,7 +1908,8 @@
             }
             return;
           }
-          const aa = b.modo === "mini" ? limitar(a * 1.8 - nb * 0.16) : a;
+          // los hitos se despliegan uno detrás de otro, siguiendo la ruta
+          const aa = b.modo === "mini" ? limitar(a * 3 - nb * 0.45) : a;
           b.a = aa;
           const ea = masSuave(aa);
           const mk = b.marca || p.marca || (p.marcas && p.marcas[2]);
@@ -985,7 +1962,7 @@
       pedir();
     });
     if (document.fonts) document.fonts.ready.then(() => { medir(); pedir(); });
-    return { medir, fotograma };
+    return { medir, fotograma, altura: alturaJ };
   }
 
   // =====================================================================================
@@ -1043,9 +2020,10 @@
 
     function fotograma() {
       const centro = scrollY + vh / 2;
-      const leerI = movil ? 78 : 68, leerK = movil ? 0.9 : 0.74;
+      // en el móvil la hoja se lee casi de frente: con poca anchura, la inclinación sólo emborrona el texto
+      const leerI = movil ? 84 : 68, leerK = movil ? 0.94 : 0.74;
       let dist = (vh * s) / (2 * Math.tan(fov / 2) * leerK);
-      let incl = leerI, rumbo = -4, tx = 0;
+      let incl = leerI, rumbo = movil ? -1.5 : -4, tx = 0;
       let a = 0, signo = 1;
       zonasEl.forEach((el, n) => {
         const r = medidas.get(el); if (!r) return;
@@ -1056,7 +2034,7 @@
           if (q > 0 && q < 1) { const b = Math.sin(Math.PI * q); dist *= 1 - 0.07 * b; incl += 5 * b; }
         }
       });
-      const fuerte = movil ? 0.5 : 1;
+      const fuerte = movil ? 0.35 : 1;
       incl -= a * 30 * fuerte; rumbo += a * 28 * signo * fuerte; dist *= 1 + a * 0.55 * fuerte; tx += a * signo * 0.12 * anchoKm * fuerte;
 
       const zonas = zonasEl.map((el) => { const r = medidas.get(el) || [0, 0, 0, 0]; return [(r[0] - vw / 2) * s, r[1] * s, (r[0] + r[2] - vw / 2) * s, (r[1] + r[3]) * s, el.dataset.forma, 70 * s]; });
@@ -1126,7 +2104,7 @@
   }
 
   // ---------- puntero ----------
-  let pNdc = null, fuerza = 0, cursorKm = [0, 0];
+  let pNdc = null, fuerza = 0, cursorKm = [0, 0], cursorAlt = null;
   addEventListener("pointermove", (e) => {
     if (e.pointerType !== "mouse") return;
     pNdc = [(e.clientX / vw) * 2 - 1, 1 - (e.clientY / vh) * 2];
@@ -1140,7 +2118,13 @@
   document.addEventListener("visibilitychange", pedir);
   addEventListener("scroll", pedir, { passive: true });
 
-  const PAPEL = [0.933, 0.941, 0.922], TINTA = [0.106, 0.129, 0.118], ROJO = [0.812, 0.165, 0.122];
+  // los colores salen de la hoja de estilos: de noche el papel es oscuro y la tinta clara
+  const colorVar = (n, def) => {
+    const m = /^#([0-9a-f]{6})$/i.exec(getComputedStyle(html).getPropertyValue(n).trim());
+    return m ? [0, 2, 4].map((i) => parseInt(m[1].substr(i, 2), 16) / 255) : def;
+  };
+  const PAPEL = colorVar("--caliza", [0.933, 0.941, 0.922]), TINTA = colorVar("--tinta", [0.106, 0.129, 0.118]);
+  const ROJO = colorVar("--ruta", [0.812, 0.165, 0.122]), AGUA = colorVar("--agua-lineas", [0.11, 0.29, 0.45]);
   const est = { c: null, px: 0, py: 0 };
 
   tamLienzo();
@@ -1152,6 +2136,7 @@
     enCurso = false;
     if (document.hidden) return;
     const seg = (ahora - t0) / 1000;
+    relojFot = ahora;
     const subir = reducir ? 1 : tAlturas < 0 ? 0 : limitar(((ahora - tAlturas) / 1000 - 0.1) / 3.4);
     const esc = director.fotograma(seg);
 
@@ -1179,7 +2164,11 @@
     const mira = [cx, cy, czO];
     const ojo = [mira[0] + Math.sin(rr) * Math.cos(ii) * cd, mira[1] + Math.sin(ii) * cd, mira[2] + Math.cos(rr) * Math.cos(ii) * cd];
     const cam = mirar(ojo, mira);
-    const vp = mult(perspectiva(fov, vw / vh, 0.8, 700), cam.m);
+    // en el móvil (vertical) la portada desplaza la imagen hacia arriba, como un objetivo descentrable:
+    // los Picos suben sin cambiar la perspectiva y no queda un tercio de cielo vacío; al bajar se recupera el centro
+    const proy = perspectiva(fov, vw / vh, 0.8, 700);
+    if (portada && movil && vh > vw) proy[9] = -0.26 * (1 - limitar(scrollY / (vh * 0.7)));
+    const vp = mult(proy, cam.m);
     const niebla = cd * 1.7 + 30;
     const malla = esc.malla(mira);
 
@@ -1204,7 +2193,23 @@
     if (pNdc && !reducir) {
       const th = Math.tan(fov / 2);
       const dir = [0, 1, 2].map((n) => -cam.atras[n] + pNdc[0] * th * (vw / vh) * cam.der[n] + pNdc[1] * th * cam.arr[n]);
-      if (dir[1] < -1e-3) { const tt = (0.4 - ojo[1]) / dir[1]; cursorKm = [ojo[0] + dir[0] * tt, ojo[2] + dir[2] * tt]; objF = 1; }
+      if (dir[1] < -1e-3 || director.altura) {
+        let tt = dir[1] < -1e-3 ? (0.4 - ojo[1]) / dir[1] : -1;
+        cursorAlt = null;
+        if (director.altura) {
+          // el rayo del ratón contra el relieve: pasos que crecen y luego bisección
+          const en = (t) => [ojo[0] + dir[0] * t, ojo[1] + dir[1] * t, ojo[2] + dir[2] * t];
+          const debajo = (t) => { const p = en(t); return p[1] <= director.altura(p[0], p[2]) * EXAG; };
+          let a = 0, b = -1;
+          cursorAlt = null;
+          for (let t = 1; t < 260; t *= 1.06) { if (debajo(t)) { b = t; break; } a = t; }
+          if (b > 0) {
+            for (let k = 0; k < 10; k++) { const m = (a + b) / 2; if (debajo(m)) b = m; else a = m; }
+            tt = b; const p = en(b); cursorAlt = director.altura(p[0], p[2]);
+          }
+        }
+        if (tt > 0) { cursorKm = [ojo[0] + dir[0] * tt, ojo[2] + dir[2] * tt]; objF = 1; }
+      }
     }
     fuerza += (objF - fuerza) * 0.06;
 
@@ -1220,6 +2225,14 @@
       gl.uniform1f(P.u.uSubir, subir);
       gl.uniform1f(P.u.uRespira, reducir ? 0 : 1);
       gl.uniform1f(P.u.uEscH, esc.escH);
+      gl.uniform1f(P.u.uSierra ?? null, esc.sierra ?? 1);
+      gl.uniform1f(P.u.uCosta ?? null, esc.costa ?? -1e5);
+      if (esc.rio) gl.uniform2fv(P.u.uRio ?? null, esc.rio);
+      if (esc.lagos) gl.uniform3fv(P.u.uLagos ?? null, esc.lagos);
+      gl.uniform1i(P.u.uNL ?? null, esc.lagos ? esc.lagos.length / 3 : 0);
+      gl.uniform1f(P.u.uViento ?? null, esc.viento ?? 0);
+      gl.uniform1f(P.u.uNeblina ?? null, reducir ? 0 : esc.neblina ?? 0);
+      gl.uniform1i(P.u.uNR ?? null, esc.rio ? esc.rio.length / 2 : 0);
       gl.uniform1f(P.u.uAnchoHoja, esc.anchoHoja);
       gl.uniform4fv(P.u.uPR, pr);
       gl.uniform4fv(P.u.uPP, pp);
@@ -1253,6 +2266,7 @@
     gl.useProgram(PP.p);
     comunes(PP);
     gl.uniform3fv(PP.u.uRojo, ROJO);
+    gl.uniform3fv(PP.u.uAgua ?? null, AGUA);
     gl.uniform1f(PP.u.uPaso, malla.paso);
     const roja = -37.25 + 28.5 * (reducir ? 0.42 : 0.5 + 0.44 * Math.sin(seg * 0.16));
     gl.uniform1f(PP.u.uRojaZ, (Math.floor(roja / malla.paso) + 0.5) * malla.paso);

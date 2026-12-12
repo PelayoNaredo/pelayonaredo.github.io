@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script>(function(){var q=/[?&]luz=(alba|dia|tarde|noche)/.exec(location.search),h=new Date().getHours();document.documentElement.dataset.luz=q?q[1]:h>=21||h<7?"noche":h>=18?"tarde":h<10?"alba":"dia";})();</script>
   <title>Fotografía · Pelayo Naredo</title>
   <meta name="description" content="Fotografía de Pelayo Naredo: retrato y moda para Deal Black, High Hope y Onne Sport Wear, y paisaje." />
   <meta name="author" content="Pelayo Naredo" />
@@ -18,8 +19,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../css/sitio.css" />
 </head>
-<body>
-  <canvas class="lineas" data-alturas="../images/mapa/" aria-hidden="true"></canvas>
+<body class="con-plano">
   <a class="saltar" href="#contenido">Saltar al contenido</a>
 
   <header class="cabecera cabecera--fija">
@@ -35,42 +35,99 @@
     </nav>
   </header>
 
-  <div class="hoja">
-  <main id="contenido" data-forma="lente">
-    <div class="envoltura">
-      <header class="portadilla">
+  <main id="contenido" class="plano">
+    <!-- el plano: una réflex en sección, a escala. Cada lámina encuadra una parte (lo pinta plano.js) -->
+    <div class="plano__escena" aria-hidden="true">
+      <div class="plano__ventana"><svg class="plano__dibujo" viewBox="0 64 1000 840" preserveAspectRatio="xMidYMid meet"></svg></div>
+      <div class="plano__cajetin">
+        <p><span>Plano</span><b>Réflex DX · sección</b></p>
+        <p><span>Vista</span><b class="plano__vista">Conjunto</b></p>
+        <p><span>Aumento</span><b class="plano__aumento">×1,0</b></p>
+        <p><span>Lámina</span><b class="plano__hoja">00 / 05</b></p>
+      </div>
+    </div>
+
+    <div class="plano__columna">
+      <header class="plano__intro" data-estado="0">
         <p class="migas"><a href="../">Inicio</a> / Fotografía</p>
-        <h1 class="titulo-seccion">Fotografía</h1>
+        <h1>Fotografía</h1>
         <p class="entradilla">Retrato y moda para marcas de ropa de Asturias, y paisaje cuando salgo al monte. Más de ocho años con la cámara.</p>
+        <ol class="plano__indice">
+          <li><a href="#deal-black"><span>01</span><b>Deal Black Wear</b><i>Fig. 1 · Óptica</i></a></li>
+          <li><a href="#high-hope"><span>02</span><b>High Hope Clothing</b><i>Fig. 2 · Visor</i></a></li>
+          <li><a href="#onne"><span>03</span><b>Onne Sport Wear</b><i>Fig. 3 · Obturador</i></a></li>
+          <li><a href="#paisaje"><span>04</span><b>Al monte</b><i>Fig. 4 · Diafragma</i></a></li>
+          <li><a href="#encargos"><span>05</span><b>Encargos</b><i>Despiece</i></a></li>
+        </ol>
+        <p class="plano__bajar">Baja para pasar las láminas</p>
       </header>
 
-      <div class="filtros" role="group" aria-label="Filtrar fotos">
-        <button type="button" data-filtro="todo" aria-pressed="true">Todas</button>
-        <button type="button" data-filtro="retrato" aria-pressed="false">Retrato</button>
-        <button type="button" data-filtro="moda" aria-pressed="false">Moda</button>
-        <button type="button" data-filtro="paisaje" aria-pressed="false">Paisaje</button>
-      </div>
+      <article class="lamina" id="deal-black" data-estado="1" data-pieza="1" data-num="01">
+        <p class="lamina__ref"><span class="lamina__globo">1</span>Lámina 01 · Retrato<i>Fig. 1 · Óptica</i></p>
+        <h2>Deal Black Wear</h2>
+        <p class="lamina__texto">Retratos de calle con camisetas y sudaderas de la marca, con grafitis de fondo.</p>
+        <div class="lamina__fotos lamina__fotos--tres">
+          <a href="../images/fotos/db1.webp" data-visor="fotos" data-pie="Deal Black Wear"><img src="../images/fotos/db1-p.webp" width="640" height="960" loading="lazy" alt="Retrato con camiseta blanca de Deal Black frente a un grafiti." /><span>01</span></a>
+          <a href="../images/fotos/db2.webp" data-visor="fotos" data-pie="Deal Black Wear frente a un grafiti"><img src="../images/fotos/db2-p.webp" width="640" height="960" loading="lazy" alt="Retrato con sudadera amarilla de Deal Black frente a un grafiti." /><span>02</span></a>
+          <a href="../images/fotos/db3.webp" data-visor="fotos" data-pie="Deal Black Wear"><img src="../images/fotos/db3-p.webp" width="640" height="960" loading="lazy" alt="Retrato con sudadera blanca de Deal Black." /><span>03</span></a>
+        </div>
+        <p class="lamina__nota"><b><span class="lamina__globo lamina__globo--mini">1</span> Grupo frontal.</b> El objetivo recoge la luz de la persona y la proyecta, invertida, sobre el sensor.</p>
+      </article>
 
-      <div class="galeria">
-        <a href="../images/fotos/estrellas01.webp" data-tipo="paisaje" data-visor="fotos" data-pie="Vía Láctea sobre una silueta"><img src="../images/fotos/estrellas01-p.webp" loading="lazy" alt="Vía Láctea sobre una silueta." /><span>Vía Láctea sobre una silueta</span></a>
-        <a href="../images/fotos/onne1.webp" data-tipo="retrato" data-visor="fotos" data-pie="Onne Sport Wear"><img src="../images/fotos/onne1-p.webp" loading="lazy" alt="Onne Sport Wear." /><span>Onne Sport Wear</span></a>
-        <a href="../images/fotos/hh1.webp" data-tipo="moda" data-visor="fotos" data-pie="High Hope Clothing"><img src="../images/fotos/hh1-p.webp" loading="lazy" alt="High Hope Clothing." /><span>High Hope Clothing</span></a>
-        <a href="../images/fotos/db1.webp" data-tipo="retrato" data-visor="fotos" data-pie="Deal Black Wear"><img src="../images/fotos/db1-p.webp" loading="lazy" alt="Deal Black Wear." /><span>Deal Black Wear</span></a>
-        <a href="../images/fotos/lagos01.webp" data-tipo="paisaje" data-visor="fotos" data-pie="Lago en blanco y negro"><img src="../images/fotos/lagos01-p.webp" loading="lazy" alt="Lago en blanco y negro." /><span>Lago en blanco y negro</span></a>
-        <a href="../images/fotos/hh2.webp" data-tipo="moda" data-visor="fotos" data-pie="High Hope Clothing en la playa"><img src="../images/fotos/hh2-p.webp" loading="lazy" alt="High Hope Clothing en la playa." /><span>High Hope Clothing en la playa</span></a>
-        <a href="../images/fotos/onne2.webp" data-tipo="retrato" data-visor="fotos" data-pie="Onne Sport Wear en la cancha"><img src="../images/fotos/onne2-p.webp" loading="lazy" alt="Onne Sport Wear en la cancha." /><span>Onne Sport Wear en la cancha</span></a>
-        <a href="../images/fotos/db2.webp" data-tipo="retrato" data-visor="fotos" data-pie="Deal Black Wear frente a un grafiti"><img src="../images/fotos/db2-p.webp" loading="lazy" alt="Deal Black Wear frente a un grafiti." /><span>Deal Black Wear frente a un grafiti</span></a>
-        <a href="../images/fotos/flores.webp" data-tipo="paisaje" data-visor="fotos" data-pie="Flores"><img src="../images/fotos/flores-p.webp" loading="lazy" alt="Flores." /><span>Flores</span></a>
-        <a href="../images/fotos/hh3.webp" data-tipo="moda" data-visor="fotos" data-pie="High Hope Clothing"><img src="../images/fotos/hh3-p.webp" loading="lazy" alt="High Hope Clothing." /><span>High Hope Clothing</span></a>
-        <a href="../images/fotos/onne3.webp" data-tipo="retrato" data-visor="fotos" data-pie="Onne Sport Wear"><img src="../images/fotos/onne3-p.webp" loading="lazy" alt="Onne Sport Wear." /><span>Onne Sport Wear</span></a>
-        <a href="../images/fotos/db3.webp" data-tipo="retrato" data-visor="fotos" data-pie="Deal Black Wear"><img src="../images/fotos/db3-p.webp" loading="lazy" alt="Deal Black Wear." /><span>Deal Black Wear</span></a>
-      </div>
+      <article class="lamina" id="high-hope" data-estado="2" data-pieza="4" data-num="02">
+        <p class="lamina__ref"><span class="lamina__globo">4</span>Lámina 02 · Moda<i>Fig. 2 · Visor</i></p>
+        <h2>High Hope Clothing</h2>
+        <p class="lamina__texto">Camisetas en la calle, con monopatín, y en la playa al atardecer.</p>
+        <div class="lamina__fotos lamina__fotos--tres">
+          <a href="../images/fotos/hh1.webp" data-visor="fotos" data-pie="High Hope Clothing"><img src="../images/fotos/hh1-p.webp" width="640" height="960" loading="lazy" alt="Dos chicas con camisetas de High Hope y monopatines." /><span>01</span></a>
+          <a href="../images/fotos/hh2.webp" data-visor="fotos" data-pie="High Hope Clothing en la playa"><img src="../images/fotos/hh2-p.webp" width="640" height="960" loading="lazy" alt="Modelo de espaldas en la playa con camiseta de High Hope." /><span>02</span></a>
+          <a href="../images/fotos/hh3.webp" data-visor="fotos" data-pie="High Hope Clothing"><img src="../images/fotos/hh3-p.webp" width="640" height="960" loading="lazy" alt="Modelo de espaldas frente al mar al atardecer con camiseta de High Hope." /><span>03</span></a>
+        </div>
+        <p class="lamina__nota"><b><span class="lamina__globo lamina__globo--mini">3</span> Espejo y <span class="lamina__globo lamina__globo--mini">4</span> pentaprisma.</b> Con el espejo abajo, la luz sube al visor: lo que se ve es la foto antes de hacerla. Una parte lo atraviesa y baja al módulo de enfoque.</p>
+      </article>
 
-      <div class="ficha-equipo">
-        <div><h2>Cámara</h2><p>Nikon D7500.</p></div>
-        <div><h2>Revelado</h2><p>Lightroom y Photoshop.</p></div>
-        <div><h2>Encargos</h2><p>Sesiones de producto y retrato. <a href="../#contacto">Escríbeme</a>.</p></div>
-      </div>
+      <article class="lamina" id="onne" data-estado="3" data-pieza="5" data-num="03">
+        <p class="lamina__ref"><span class="lamina__globo">5</span>Lámina 03 · Retrato<i>Fig. 3 · Obturador</i></p>
+        <h2>Onne Sport Wear</h2>
+        <p class="lamina__texto">Ropa deportiva en una cancha de baloncesto.</p>
+        <div class="lamina__fotos lamina__fotos--tres">
+          <a href="../images/fotos/onne1.webp" data-visor="fotos" data-pie="Onne Sport Wear"><img src="../images/fotos/onne1-p.webp" width="640" height="960" loading="lazy" alt="Modelo con ropa de Onne Sport Wear bajo una canasta." /><span>01</span></a>
+          <a href="../images/fotos/onne2.webp" data-visor="fotos" data-pie="Onne Sport Wear en la cancha"><img src="../images/fotos/onne2-p.webp" width="640" height="960" loading="lazy" alt="Retrato sentada en el tablero de una canasta para Onne Sport Wear." /><span>02</span></a>
+          <a href="../images/fotos/onne3.webp" data-visor="fotos" data-pie="Onne Sport Wear"><img src="../images/fotos/onne3-p.webp" width="640" height="960" loading="lazy" alt="Modelo sentada en la pista con ropa de Onne Sport Wear." /><span>03</span></a>
+        </div>
+        <p class="lamina__nota"><b><span class="lamina__globo lamina__globo--mini">5</span> Obturador.</b> El espejo sube y las láminas se abren un instante delante del sensor: el movimiento se queda quieto.</p>
+      </article>
+
+      <article class="lamina" id="paisaje" data-estado="4" data-pieza="2" data-num="04">
+        <p class="lamina__ref"><span class="lamina__globo">2</span>Lámina 04 · Paisaje<i>Fig. 4 · Diafragma</i></p>
+        <h2>Al monte</h2>
+        <p class="lamina__texto">La Vía Láctea, un lago en blanco y negro y lo que sale al paso.</p>
+        <div class="lamina__fotos lamina__fotos--paisaje">
+          <a class="lp1" href="../images/fotos/estrellas01.webp" data-visor="fotos" data-pie="Vía Láctea sobre una silueta"><img src="../images/fotos/estrellas01-p.webp" width="640" height="426" loading="lazy" alt="Silueta bajo la Vía Láctea con el horizonte rosado." /><span>01</span></a>
+          <a class="lp2" href="../images/fotos/flores.webp" data-visor="fotos" data-pie="Flores"><img src="../images/fotos/flores-p.webp" width="640" height="960" loading="lazy" alt="Flores rojas entre hojas." /><span>02</span></a>
+          <a class="lp3" href="../images/fotos/lagos01.webp" data-visor="fotos" data-pie="Lago en blanco y negro"><img src="../images/fotos/lagos01-p.webp" width="640" height="264" loading="lazy" alt="Lago en blanco y negro con una figura de espaldas." /><span>03</span></a>
+        </div>
+        <p class="lamina__nota"><b><span class="lamina__globo lamina__globo--mini">2</span> Diafragma cerrado y <span class="lamina__globo lamina__globo--mini">6</span> sensor.</b> Los rayos llegan paralelos desde lejos; con poca abertura, todo queda nítido, del primer plano al horizonte.</p>
+      </article>
+
+      <section class="piezas" id="encargos" data-estado="5" data-num="05">
+        <p class="lamina__ref">Lámina 05 · Lista de piezas<i>Despiece</i></p>
+        <h2>Encargos</h2>
+        <p class="lamina__texto">Hago sesiones de producto y retrato. Este es el equipo con el que trabajo.</p>
+        <table class="piezas__tabla">
+          <thead><tr><th scope="col">Pos.</th><th scope="col">Pieza</th><th scope="col">Detalle</th></tr></thead>
+          <tbody>
+            <tr><td>1–6</td><th scope="row">Cámara</th><td>Nikon D7500 · formato DX, montura F</td></tr>
+            <tr><td>7</td><th scope="row">Revelado</th><td>Lightroom y Photoshop</td></tr>
+            <tr><td>8</td><th scope="row">Encargos</th><td>Sesiones de producto y retrato</td></tr>
+            <tr><td>9</td><th scope="row">Instagram</th><td><a href="https://www.instagram.com/north_arder/" target="_blank" rel="noopener">@north_arder</a></td></tr>
+          </tbody>
+        </table>
+        <div class="piezas__acciones">
+          <a class="boton boton--ruta" href="mailto:naredo43@gmail.com?subject=Sesi%C3%B3n%20de%20fotos">Pedir una sesión</a>
+          <a class="boton" href="../#contacto">Otras formas de contacto</a>
+        </div>
+      </section>
     </div>
   </main>
 
@@ -80,9 +137,8 @@
       <p><a href="../">Volver al inicio</a></p>
     </div>
   </footer>
-  </div>
 
-  <script src="../js/lineas.js" defer></script>
+  <script src="../js/plano.js" defer></script>
   <script src="../js/sitio.js" defer></script>
 </body>
 </html>
