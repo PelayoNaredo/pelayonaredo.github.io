@@ -373,7 +373,7 @@
     a *= 1.0 - smoothstep(0.3, 0.5, lt.x) * lt.y;
     // el agua siempre se lee, también en la llanura de la costa, donde la tierra va con pocas líneas
     a = max(a, cauce * 0.6 * borde(vUV) * (1.0 - niebla) * libre(vPos.xz) * (1.0 - smoothstep(0.3, 0.5, lt.x) * lt.y));
-    a *= (1.0 + 0.4 * vNube) * (1.0 - 0.62 * vValle * (0.72 + 0.28 * sin(vPos.x * 0.11 + vPos.z * 0.05)));
+    a *= (1.0 - 0.3 * vNube) * (1.0 - 0.62 * vValle * (0.72 + 0.28 * sin(vPos.x * 0.11 + vPos.z * 0.05)));
     // la corriente: pulsos de agua más viva que bajan hacia el mar, rápidos y cortos en el torrente y lentos en la ría
     float tor = smoothstep(0.12, 0.6, vPos.y);
     float corr = 0.5 + 0.5 * sin(vPos.z * (1.3 + 1.4 * tor) + uT * (0.9 + 2.8 * tor) + 1.3 * sin(vPos.x * 1.1 + vPos.z * 0.2));
@@ -1209,6 +1209,49 @@
       return false;
     };
 
+    // junto al mar: ¿la visual hacia un punto del agua choca con la tierra (la meseta y el acantilado)? El perfil de la costa
+    // se mide una vez (cada medio km a lo ancho, cada medio km tierra adentro) y luego basta con mirar la tabla
+    let perfilCosta = null;
+    const tapadoCosta = (ojo, P) => {
+      if (zCosta < -1e4 || ojo[2] <= P[2]) return false;
+      if (!perfilCosta) {
+        perfilCosta = [];
+        for (let i = 0; i <= 200; i++) {
+          const X = -50 + i * 0.5, o = orillaJ(X), alt = new Float32Array(15);
+          for (let k = 0; k < 15; k++) alt[k] = alturaJ(X, o + k * 0.5) * EXAG;
+          perfilCosta.push({ o, alt });
+        }
+      }
+      const ent = (x) => perfilCosta[Math.max(0, Math.min(200, Math.round((x + 50) * 2)))];
+      const zMax = Math.min(ojo[2], ent(P[0]).o + 7);
+      if (zMax <= P[2]) return false;
+      for (let i = 1; i <= 12; i++) {
+        const z = P[2] + ((zMax - P[2]) * i) / 12, t = (z - P[2]) / (ojo[2] - P[2]);
+        const x = P[0] + t * (ojo[0] - P[0]), y = P[1] + t * (ojo[1] - P[1]), e = ent(x), k = (z - e.o) / 0.5;
+        if (k < 0) continue;
+        const k0 = Math.min(13, Math.floor(k)), f = Math.min(1, k - k0);
+        if (e.alt[k0] + (e.alt[k0 + 1] - e.alt[k0]) * f + 0.02 > y) return true;
+      }
+      return false;
+    };
+    // manchas suaves (humo y nubes): un degradado redondo que se estira al tamaño de cada bocanada
+    const mancha = (col) => {
+      const c = document.createElement("canvas"); c.width = c.height = 64;
+      const g = c.getContext("2d"), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      gr.addColorStop(0, col); gr.addColorStop(0.45, col); gr.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = gr; g.globalAlpha = 1; g.fillRect(0, 0, 64, 64);
+      // el centro pleno y el borde que se apaga: se ve como una bola de algodón, no como un punto
+      return c;
+    };
+    const manchaTinta = mancha(COL.tinta), manchaPapel = mancha(COL.papel);
+    const deNoche = luz === "noche";
+    // dónde hay nube: el mismo ruido que el shader usa para su sombra, para que cada nube vaya encima de su sombra
+    const nubeJ = (X, Z, tt) => {
+      const k = tt * (0.03 + 0.07 * vientoS), r = ruidoJ(X * 0.028 - dirV[0] * k, Z * 0.028 - dirV[1] * k);
+      const a = 0.62 - 0.2 * cubiertaS, b = 0.86 - 0.18 * cubiertaS;
+      return suave(limitar((r - a) / (b - a)));
+    };
+
     // ---- sólidos sencillos en 3D (casas, iglesia, faro): vértices locales, caras y qué caras son muros ----
     // un sólido convexo se pinta solo con sus caras de cara a la cámara; la normal se orienta hacia fuera con su centro
     const SOL = [-0.45, 0.78, 0.43];       // de dónde viene la luz (arriba a la izquierda, como en un mapa)
@@ -1522,16 +1565,18 @@
           }
         }
         // humo de las chimeneas: bocanadas que suben y se tumban hacia donde sopla el viento
+        // bocanadas blandas que se hinchan al subir y se deshacen, no puntos
         if (!reducir) for (const h of humos) {
-          for (let i = 0; i < 9; i++) {
+          for (let i = 0; i < 14; i++) {
             // sube en vertical y, cuanto más viento, antes se tumba (la curva crece con el cuadrado de la altura)
-            const f = (((tt * 0.18 + i / 9 + h.sem) % 1) + 1) % 1, tumba = (0.2 + 1.3 * vientoS) * f * f, alto = (0.25 + 1.5 * f) * (1 - 0.45 * vientoS);
-            const Q = [h.P[0] + dirV[0] * tumba * h.k, h.P[1] + alto * h.k, h.P[2] + dirV[1] * tumba * h.k];
-            const s = enPantalla(vp, Q), b = enPantalla(vp, [Q[0] + (0.025 + 0.09 * f) * h.k, Q[1], Q[2]]);
+            const f = (((tt * 0.16 + i / 14 + h.sem) % 1) + 1) % 1, tumba = (0.2 + 1.6 * vientoS) * f * f, alto = (0.2 + 1.9 * f) * (1 - 0.45 * vientoS);
+            const bam = Math.sin(tt * 0.9 + i * 2.3 + h.sem) * 0.12 * f;
+            const Q = [h.P[0] + (dirV[0] * tumba - dirV[1] * bam) * h.k, h.P[1] + alto * h.k, h.P[2] + (dirV[1] * tumba + dirV[0] * bam) * h.k];
+            const s = enPantalla(vp, Q), b = enPantalla(vp, [Q[0] + (0.07 + 0.42 * f) * h.k, Q[1], Q[2]]);
             if (s[2] < 0.5) continue;
-            const r = Math.max(0.5, Math.hypot(b[0] - s[0], b[1] - s[1]));
-            cP.globalAlpha = h.o * 0.2 * Math.sin(Math.min(1, f * 3) * Math.PI / 2) * (1 - f);
-            cP.beginPath(); cP.arc(s[0], s[1], r, 0, Math.PI * 2); cP.fillStyle = COL.tinta; cP.fill();
+            const r = Math.max(1.5, Math.hypot(b[0] - s[0], b[1] - s[1]));
+            cP.globalAlpha = h.o * (deNoche ? 0.3 : 0.2) * Math.sin(Math.min(1, f * 4) * Math.PI / 2) * Math.pow(1 - f, 1.4);
+            cP.drawImage(manchaTinta, s[0] - r, s[1] - r, 2 * r, 2 * r);
           }
         }
         cP.globalAlpha = 1;
@@ -1584,7 +1629,7 @@
               const X = ojo[0] + (azarD(sem) - 0.5) * 36, Z = ojo[2] - 5 - azarD(sem + 5) * 30;
               if (!(Z < orillaJ(X) - 0.8 || enRio(X, Z, 0.3))) continue;
               const Y = alturaJ(X, Z) * EXAG, r = 0.06 + 0.4 * f, c = enPantalla(vp, [X, Y, Z]), a = enPantalla(vp, [X + r, Y, Z]), b = enPantalla(vp, [X, Y, Z + r]);
-              if (c[2] < 0.5 || a[2] < 0.5 || b[2] < 0.5) continue;
+              if (c[2] < 0.5 || a[2] < 0.5 || b[2] < 0.5 || tapadoCosta(ojo, [X, Y, Z])) continue;
               const rx = Math.hypot(a[0] - c[0], a[1] - c[1]), ry = Math.max(0.4, Math.abs(b[1] - c[1]));
               if (rx > 40) continue;
               cP.globalAlpha = (1 - f) * 0.7 * lluviaS * nieblaO([X, Y, Z]);
@@ -1608,7 +1653,8 @@
             if (vaiven < 0.22 || az < 0.22) continue;
             const zf = (x) => orillaJ(x) - 0.45 - fila * 1.05 - vaiven * (0.8 + 0.8 * viento) + (az - 0.5) * 0.5;
             const l = (0.05 + 0.1 * vaiven) * (0.5 + az), P = [X, -0.06, zf(X)], o = nieblaO(P);
-            if (o < 0.08) continue;
+            // lo que queda detrás del acantilado no se ve (antes se pintaba encima de la tierra)
+            if (o < 0.08 || tapadoCosta(ojo, P)) continue;
             const a = enPantalla(vp, [X - l, -0.06, zf(X - l)]), b = enPantalla(vp, [X + l, -0.06, zf(X + l)]);
             if (a[2] < 0.5 || b[2] < 0.5 || Math.max(a[0], b[0]) < -4 || Math.min(a[0], b[0]) > vw + 4) continue;
             cP.moveTo(a[0], a[1]); cP.lineTo(b[0], b[1]);
@@ -1617,6 +1663,30 @@
           if (!nG) continue;
           cP.lineWidth = grosor / nG; cP.globalAlpha = [0.5, 0.32, 0.18][fila] * oE; cP.stroke();
         }
+      }
+
+      // nubes: bancos blandos que flotan sobre la sierra y viajan con el viento real, cada uno encima de su sombra;
+      // de día tapan las líneas como algodón, de noche se ven pálidas a la luz de la luna
+      {
+        const H = 5.5, sx = (SOL[0] / SOL[1]) * H, sz = (SOL[2] / SOL[1]) * H, PASO = 3.2;
+        const x0 = Math.floor((ojo[0] - 44) / PASO) * PASO, z0 = Math.floor((ojo[2] - 70) / PASO) * PASO;
+        for (let Z = z0; Z < ojo[2] + 4; Z += PASO) for (let X = x0; X < ojo[0] + 44; X += PASO) {
+          const az = azarD(Math.round(X / PASO) * 13 + Math.round(Z / PASO) * 71);
+          const Sx = X + (az - 0.5) * PASO, Sz = Z + (azarD(az * 977) - 0.5) * PASO;
+          const d = nubeJ(Sx, Sz, tt);
+          if (d < 0.06) continue;
+          const C = [Sx + sx, H + alturaJ(Sx, Sz) * EXAG * 0.35 + az * 1.2, Sz + sz];
+          const o = nieblaO(C);
+          if (o < 0.05) continue;
+          const s = enPantalla(vp, C);
+          if (s[2] < 0.5) continue;
+          const b = enPantalla(vp, [C[0] + (1.9 + 1.6 * az) * (0.5 + 0.5 * d), C[1], C[2]]);
+          const r = Math.hypot(b[0] - s[0], b[1] - s[1]);
+          if (r < 2 || s[0] + r < 0 || s[0] - r > vw || s[1] + r < CABECERA || s[1] - r > vh) continue;
+          cP.globalAlpha = o * d * (deNoche ? 0.075 : 0.3);
+          cP.drawImage(deNoche ? manchaTinta : manchaPapel, s[0] - r, s[1] - r * 0.72, 2 * r, 1.44 * r);
+        }
+        cP.globalAlpha = 1;
       }
 
       // firma en tinta sobre el acantilado, que se escribe al llegar a la costa
@@ -2015,7 +2085,7 @@
         const s = enPantalla(vp, P);
         // si pasa por detrás de la firma, el velero se desvanece para no tachar las letras
         b.visible = firmaCaja ? 1 - limitar(Math.min(s[0] - firmaCaja[0], firmaCaja[2] - s[0], s[1] - firmaCaja[1], firmaCaja[3] - s[1]) / 24 + 1) : 1;
-        const o = s[2] > 0.5 ? nieblaO(P) * b.visible : 0;
+        const o = s[2] > 0.5 && !tapadoCosta(ojo, P) ? nieblaO(P) * b.visible : 0;
         if (o <= 0.01) { b.el.style.display = "none"; continue; }
         b.el.style.display = "";
         const t = Math.min(16, Math.max(3, 300 * b.t / s[2])), x = s[0], y = s[1] + Math.sin(tt * 1.3 + b.t * 4) * t * 0.06, ld = Math.sin(tt * 0.9 + b.t) * t * 0.06;
