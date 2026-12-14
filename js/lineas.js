@@ -117,14 +117,11 @@
     }
     if (f == 1) return 0.5 + 0.55 * sin(q.x * 5.5 + uT * 0.35 + 1.6 * sin(q.y * 4.0 + uT * 0.22)) + 0.18 * sin(q.y * 13.0 - uT * 0.5 + q.x * 3.0);
     if (f == 2) {
-      // la trayectoria: una ladera que sube suave de izquierda a derecha, con forma de loma (sin esquinas),
-      // que por fuera se funde con la sierra
-      float rampa = 0.3 + 0.48 * clamp(uv.x, 0.0, 1.0) + 0.03 * sin(q.y * 9.0 + uv.x * 6.0 + uT * 0.4);
-      // alrededor, la sierra se calma un poco para que la loma se lea
-      b = 0.3 + (b - 0.3) * 0.55;
+      // la trayectoria: la sierra tal como es (algo calmada) y una subida suave de izquierda a derecha encima,
+      // de modo que los hitos y la ruta van por el relieve de verdad y no por una rampa lisa
       vec2 e = (uv - 0.5) * vec2(2.0, 2.0);
       float dentro = 1.0 - smoothstep(0.55, 1.0, length(e * vec2(0.92, 1.0)) + 0.08 * sin(uv.x * 11.0 + uv.y * 5.0));
-      return mix(b, rampa, dentro);
+      return mix(b, 0.3 + (b - 0.3) * 0.8 + 0.22 * (clamp(uv.x, 0.0, 1.0) - 0.5), dentro);
     }
     if (f == 3) {
       vec2 p = (uv - 0.5) * km;
@@ -723,7 +720,7 @@
           const p = { tipo: "hitos", z, burbujas: [], marcas: [] };
           zonas.push([-32, z - 12, 32, z + 12, "escalera", 5, paradas.length]);
           lis.forEach((li, n) => {
-            // a la altura de la ladera del shader (forma 2: 0.3 + 0.48 · uv.x, con la zona de -32 a 32)
+            // la altura de verdad se pone luego con alturaJ (relieve + subida de la forma 2)
             const xh = -26 + (52 * (n + 0.5)) / lis.length;
             const mk = { x: xh, z, alto: 0.3 + 0.48 * ((xh + 32) / 64), nombre: "", parada: paradas.length, hito: n };
             marcas.push(mk); p.marcas.push(mk);
@@ -945,10 +942,22 @@
       const anchoR = mezclar(0.7, 2.2, limitar((-40 - Z) / Math.max(-40 - zCosta, 1))) * mezclar(0.3, 1, nace);
       h = mezclar(h, Math.min(aguaJ(Z), h - 0.015), (1 - suave(limitar((dr - anchoR) / 6))) * mezclar(0.25, 1, nace));
       for (const L of lagos) { const d = Math.hypot(X - L[0], Z - L[1]) / L[2]; h = mezclar(h, 0.1, 1 - suave(limitar((d - 1) / (4 / L[2])))); }
-      return mezclar(h, -0.04, suave(limitar((orillaJ(X) + 1.5 - Z) / 4)));
+      h = mezclar(h, -0.04, suave(limitar((orillaJ(X) + 1.5 - Z) / 4)));
+      // la loma de la trayectoria (forma 2 del shader): sin ella, senda, ruta y pines flotaban o se hundían en ella
+      for (const zn of zonas) {
+        if (zn[4] !== "escalera" || zn[5] > 5) continue;
+        const cx = (zn[0] + zn[2]) / 2, cz = (zn[1] + zn[3]) / 2, dx = Math.abs(X - cx) - (zn[2] - zn[0]) / 2, dz = Math.abs(Z - cz) - (zn[3] - zn[1]) / 2;
+        const sd = Math.hypot(Math.max(dx, 0), Math.max(dz, 0)) + Math.min(Math.max(dx, dz), 0);
+        const w = 1 - suave(limitar((sd + 5) / 10));
+        if (w <= 0.001) continue;
+        const ux = (X - zn[0]) / (zn[2] - zn[0]), uy = (Z - zn[1]) / (zn[3] - zn[1]);
+        const dentro = 1 - suave(limitar((Math.hypot((ux - 0.5) * 1.84, (uy - 0.5) * 2) + 0.08 * Math.sin(ux * 11 + uy * 5) - 0.55) / 0.45));
+        h = mezclar(h, mezclar(h, 0.3 + (h - 0.3) * 0.8 + 0.22 * (limitar(ux) - 0.5), dentro), w);
+      }
+      return h;
     };
-    // cada pin, a ras del suelo de verdad (con el cauce y los lagos ya excavados)
-    for (const mk of marcas) if (mk.suelo) mk.alto = alturaJ(mk.x, mk.z);
+    // cada pin, a ras del suelo de verdad (con el cauce, los lagos y la loma de la trayectoria)
+    for (const mk of marcas) if (mk.suelo || mk.hito != null) mk.alto = alturaJ(mk.x, mk.z);
     const enRio = (X, Z, m) => Math.abs(X - rioXJ(Z)) < m;
     function aguaJ(Z) { const p = limitar((-40 - Z) / Math.max(-40 - zCosta, 1)); return 0.03 + 0.27 * Math.pow(1 - p, 2.5); }
     const enLago = (X, Z, m) => lagos.some((L) => Math.hypot(X - L[0], Z - L[1]) < L[2] + m);
@@ -1785,8 +1794,9 @@
         p.yPin = abajo ? Math.max(CABECERA + SITIO_PIN * 0.7, abajo.fy - 34) : null;
         p.pose = pose(p);
         const sobra = Math.max(0, ...p.burbujas.map((b) => b.sobra));
-        p.vuelo = n === 0 ? 0 : (p.tipo === "titulo" ? 0.85 : 0.75) * vh;
-        p.estancia = (p.tipo === "portada" ? 0.35 : p.tipo === "hitos" ? 0.7 : 0.45) * vh + sobra + (n === paradas.length - 1 ? 0.15 * vh : 0);
+        // vuelos largos y paradas cortas (lo que sobra de contenido alarga la parada): la cámara no corre ni se atasca
+        p.vuelo = n === 0 ? 0 : (p.tipo === "titulo" ? 1.0 : 0.9) * vh;
+        p.estancia = (p.tipo === "portada" ? 0.35 : p.tipo === "hitos" ? 0.55 : 0.3) * vh + sobra + (n === paradas.length - 1 ? 0.15 * vh : 0);
         p.inicio = total;
         total += p.vuelo + p.estancia;
       });
@@ -1855,9 +1865,15 @@
       const estar = Math.max(0, local - p.vuelo);
       actual = f >= 0.5 ? p : paradas[n - 1] || p;
 
-      // cámara: de la parada anterior a esta, levantándose a mitad de vuelo
-      const A = (paradas[n - 1] || p).pose, B = p.pose, e = masSuave(f);
-      const arco = Math.sin(Math.PI * e);
+      // cámara: de la parada anterior a esta, levantándose a mitad de vuelo. Para que el scroll lleve un ritmo parejo,
+      // en cada parada la cámara no se para del todo: avanza despacio hacia la siguiente (DERIVA), y el vuelo arranca
+      // y frena con esa misma velocidad en vez de partir de cero y acelerar de golpe a mitad de camino
+      const DERIVA = reducir ? 0 : 0.05, PEND = reducir ? 0 : 0.18;
+      const hermite = (t) => { const t2 = t * t, t3 = t2 * t; return (t3 - 2 * t2 + t) * PEND + (3 * t2 - 2 * t3) + (t3 - t2) * PEND; };
+      let A = (paradas[n - 1] || p).pose, B = p.pose, e, arco;
+      const sigP = paradas[n + 1];
+      if (local >= p.vuelo && sigP) { A = p.pose; B = sigP.pose; e = DERIVA * limitar(estar / Math.max(1, p.estancia)); arco = 0; }
+      else { const h = hermite(f); e = (n > 0 ? DERIVA : 0) + (1 - (n > 0 ? DERIVA : 0)) * h; arco = Math.sin(Math.PI * h); }
       const T = [0, 1, 2].map((q) => mezclar(A.T[q], B.T[q], e));
       const d = Math.exp(mezclar(Math.log(A.d), Math.log(B.d), e)) * (1 + 0.45 * arco);
       const i = mezclar(A.i, B.i, e) - 10 * arco;
@@ -2082,8 +2098,18 @@
       if (hitos) {
         const o = presencia(hitos.n);
         gRuta.style.opacity = o.toFixed(3);
-        if (o > 0.01 && hitos.marcas.every((mk) => mk.pant)) {
-          gRuta.setAttribute("points", hitos.marcas.map((mk) => mk.pant[0].toFixed(1) + "," + mk.pant[1].toFixed(1)).join(" "));
+        if (o > 0.01) {
+          // la ruta va por el suelo de pin a pin, subiendo y bajando con la loma
+          const pts = [];
+          hitos.marcas.forEach((mk, k) => {
+            const sig = hitos.marcas[k + 1];
+            for (let q = 0; q < (sig ? 12 : 1); q++) {
+              const x = sig ? mezclar(mk.x, sig.x, q / 12) : mk.x, z = mk.z;
+              const s = enPantalla(vp, [x, alturaJ(x, z) * EXAG + 0.05, z]);
+              if (s[2] > 0.5) pts.push(s[0].toFixed(1) + "," + s[1].toFixed(1));
+            }
+          });
+          gRuta.setAttribute("points", pts.join(" "));
           gRuta.style.strokeDashoffset = (-seg * 14).toFixed(1);
         }
       }
