@@ -192,6 +192,22 @@
     pintar();
   }
 
+  // vídeos: no se descargan hasta acercarse, y solo corren mientras se ven (con «reducir movimiento», quietos y con controles)
+  const videos = $$("video[data-src]");
+  if (videos.length) {
+    const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const cargar = (v) => { if (v.dataset.src) { v.src = v.dataset.src; delete v.dataset.src; } };
+    if (!("IntersectionObserver" in window)) videos.forEach((v) => { cargar(v); if (!quieto) v.play().catch(() => {}); });
+    else {
+      const cerca = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { cargar(e.target); cerca.unobserve(e.target); } }), { rootMargin: "600px 0px" });
+      const visto = new IntersectionObserver((es) => es.forEach((e) => {
+        if (quieto) return;
+        if (e.isIntersecting) { cargar(e.target); e.target.play().catch(() => {}); } else e.target.pause();
+      }), { threshold: 0.15 });
+      videos.forEach((v) => { if (quieto) v.controls = true; cerca.observe(v); visto.observe(v); });
+    }
+  }
+
   const anio = $("[data-anio]");
   if (anio) anio.textContent = new Date().getFullYear();
 })();

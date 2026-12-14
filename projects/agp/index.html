@@ -11,14 +11,22 @@
   <meta property="og:url" content="https://www.pelayonaredo.es/projects/agp/" />
   <meta property="og:title" content="AGP · Pelayo Naredo" />
   <meta property="og:description" content="AGP: gestión para pequeñas empresas con punto de venta, inventario, empleados y panel de cuentas. React Native, Expo, Node.js y PostgreSQL." />
+  <meta property="og:site_name" content="Pelayo Naredo" />
+  <meta property="og:locale" content="es_ES" />
+  <meta property="og:image" content="https://www.pelayonaredo.es/images/proyectos/agp-mockup.webp" />
+  <meta property="og:image:width" content="1271" />
+  <meta property="og:image:height" content="510" />
+  <meta property="og:image:alt" content="AGP en móvil, tableta y ordenador." />
+  <meta name="twitter:card" content="summary_large_image" />
   <meta name="theme-color" content="#eef0eb" />
   <link rel="icon" href="../../favicon.ico" sizes="32x32" />
   <link rel="icon" href="../../favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="../../apple-touch-icon.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap" rel="stylesheet" />
+  <link rel="preload" href="../../fonts/archivo.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="../../css/sitio.css" />
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Inicio","item":"https://www.pelayonaredo.es/"},{"@type":"ListItem","position":2,"name":"Proyectos","item":"https://www.pelayonaredo.es/projects/"},{"@type":"ListItem","position":3,"name":"AGP","item":"https://www.pelayonaredo.es/projects/agp/"}]}
+  </script>
 </head>
 <body>
   <canvas class="lineas" data-alturas="../../images/mapa/" aria-hidden="true"></canvas>
@@ -60,7 +68,7 @@
             <p>Lo primero que ves al abrir: ventas del día, márgenes, lo que más sale y avisos de lo que necesita atención.</p>
             <ul><li>Cifras del negocio al momento</li><li>Avisos de stock bajo y pagos pendientes</li><li>Productos más vendidos</li></ul>
           </div>
-          <video src="./assets/Dashboard.mp4" muted loop playsinline autoplay preload="metadata" aria-label="Vídeo de panel en AGP"></video>
+          <video data-src="./assets/Dashboard.mp4" width="1920" height="1080" muted loop playsinline preload="none" aria-label="Vídeo de panel en AGP"></video>
         </section>
 
         <section class="modulo">
@@ -69,7 +77,7 @@
             <p>Para cobrar rápido en el mostrador, con el móvil o una tableta.</p>
             <ul><li>Lector de códigos de barras con la cámara</li><li>Impresora térmica por Bluetooth</li><li>Varios métodos de pago</li><li>Facturas y presupuestos</li></ul>
           </div>
-          <video src="./assets/Sales.mp4" muted loop playsinline autoplay preload="metadata" aria-label="Vídeo de punto de venta en AGP"></video>
+          <video data-src="./assets/Sales.mp4" width="1920" height="1080" muted loop playsinline preload="none" aria-label="Vídeo de punto de venta en AGP"></video>
         </section>
 
         <section class="modulo">
@@ -78,7 +86,7 @@
             <p>Productos, categorías y proveedores, con pedidos y el historial de cada movimiento.</p>
             <ul><li>Avisos de stock bajo</li><li>Pedidos a proveedores</li><li>Filtros por categoría</li><li>Historial de movimientos</li></ul>
           </div>
-          <video src="./assets/Inventory.mp4" muted loop playsinline autoplay preload="metadata" aria-label="Vídeo de inventario en AGP"></video>
+          <video data-src="./assets/Inventory.mp4" width="1920" height="1080" muted loop playsinline preload="none" aria-label="Vídeo de inventario en AGP"></video>
         </section>
 
         <section class="modulo">
@@ -87,7 +95,7 @@
             <p>Fichas del equipo, permisos por rol y quién ha hecho cada venta.</p>
             <ul><li>Roles y permisos</li><li>Ventas por empleado</li><li>Acceso con usuario y contraseña cifrada</li></ul>
           </div>
-          <video src="./assets/Employees.mp4" muted loop playsinline autoplay preload="metadata" aria-label="Vídeo de empleados en AGP"></video>
+          <video data-src="./assets/Employees.mp4" width="1920" height="1080" muted loop playsinline preload="none" aria-label="Vídeo de empleados en AGP"></video>
         </section>
       </div>
 
