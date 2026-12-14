@@ -818,6 +818,50 @@
         el: nuevo("path", { class: "mapa-ave" }, gDetalles),
       }));
     }
+    // silueta de un ave en vuelo, rellena: dos alas simétricas de dos tramos (brazo ancho y mano en punta) y un cuerpo
+    // en gota con la cabeza hacia «dir» y la cola detrás (en horquilla los pájaros, en abanico corto las gaviotas).
+    // «a» sube o baja el brazo; «h», la mano, que va con algo de retraso. Unidades: semienvergadura
+    const rutaAve = (x, y, t, dir, gira, a, h, gaviota) => {
+      const c = Math.cos(gira), sn = Math.sin(gira);
+      const pt = (lx, ly) => [x + t * (lx * c - ly * sn), y + t * (lx * sn + ly * c)];
+      // cada contorno es un punto de salida y tramos [control, ancla]; todos con el mismo sentido de giro,
+      // para que al solaparse alas y cuerpo el relleno no se anule
+      const contorno = (p0, tramos) => {
+        const an = [p0, ...tramos.map((q) => q[1])];
+        let area = 0;
+        for (let i = 0; i < an.length; i++) { const u = an[i], v = an[(i + 1) % an.length]; area += u[0] * v[1] - v[0] * u[1]; }
+        if (area < 0) { const r = [...tramos].reverse(); tramos = r.map((q, i) => [q[0], i + 1 < r.length ? r[i + 1][1] : p0]); p0 = r[0][1]; }
+        const f = (p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
+        return `M${f(p0)}` + tramos.map(([q, p]) => `Q${f(q)} ${f(p)}`).join("") + "Z";
+      };
+      const fin = gaviota ? 1.06 : 0.92, codo = gaviota ? 0.46 : 0.4, ancho = gaviota ? 0.13 : 0.2;
+      let d = "";
+      for (const sg of [-1, 1]) {
+        const E = [sg * codo, -(a > 0 ? 0.38 : 0.2) * a]; // el golpe hacia abajo es más corto que el de subida
+        const W = [sg * fin * (1 - 0.08 * Math.abs(a)), E[1] - 0.3 * h];
+        const Et = [sg * (codo - 0.05), E[1] + ancho];
+        const A0 = [sg * 0.04, -0.05], A4 = [sg * 0.03, 0.09];
+        d += contorno(pt(...A0), [
+          [pt((A0[0] + E[0]) / 2, (A0[1] + E[1]) / 2 - 0.07), pt(...E)],
+          [pt((E[0] + W[0]) / 2, (E[1] + W[1]) / 2 - 0.03), pt(...W)],
+          [pt((W[0] + Et[0]) / 2, (W[1] + Et[1]) / 2 + 0.06), pt(...Et)],
+          [pt((Et[0] + A4[0]) / 2, (Et[1] + A4[1]) / 2 + 0.05), pt(...A4)],
+        ]);
+      }
+      const k = dir, L = (lx, ly) => { const p = pt(lx, ly); return [p, p]; };
+      const cola = gaviota
+        ? [L(-k * 0.46, -0.06), L(-k * 0.47, 0.09)]
+        : [L(-k * 0.54, -0.09), L(-k * 0.44, 0.02), L(-k * 0.54, 0.11)];
+      d += contorno(pt(k * 0.34, -0.04), [
+        [pt(k * 0.2, -0.13), pt(-k * 0.1, -0.07)],
+        [pt(-k * 0.24, -0.04), pt(-k * 0.32, -0.03)],
+        ...cola,
+        L(-k * 0.3, 0.06),
+        [pt(-k * 0.05, 0.11), pt(k * 0.22, 0.05)],
+        [pt(k * 0.32, 0.02), pt(k * 0.34, -0.04)],
+      ]);
+      return d;
+    };
     const barcos = zCosta > -1e4 ? [[9, zCosta - 15, 1], [-17, zCosta - 30, 0.8]].map(([x, z, t]) => ({ x, z, t, el: nuevo("path", { class: "mapa-barco" }, gDetalles) })) : [];
 
     // figuras de minipuntos: cada sección dibuja su símbolo flotando sobre la sierra; se forma al llegar,
@@ -2101,6 +2145,7 @@
       const radioSusto = 55 + Math.min(110, ratonV * 0.09);
       for (const bd of bandadas) {
         const R = bd.fijo ? 45 : 32;
+        let dirB = 0;
         // avanzan con el viento de Gijón; si el ratón pasa cerca, se asustan: suben y aceleran
         const dtB = Math.min(0.1, Math.max(0, tt - (bd.tAnt ?? tt)));
         bd.tAnt = tt;
@@ -2128,11 +2173,21 @@
             const k = (1 - dR / radioSusto) * 26 * dtB * (s[2] / 60), ux = (s[0] - ratonA[0]) / (dR || 1), uy = (s[1] - ratonA[1]) / (dR || 1);
             av.vx += ux * k; av.vy += (-uy * 0.8 + 0.35) * k;
           }
-          av.ala = (av.ala || 0) + dtB * (bd.gaviota ? 4 : 7) * (1 + 1.6 * bd.susto);
-          const t = Math.min(17, Math.max(7, 380 / s[2])), bate = Math.sin(av.ala + av.fase);
-          const cy = -t * (0.12 + 0.4 * bate), x = s[0], y = s[1];
-          av.el.setAttribute("d", `M${(x - t).toFixed(1)} ${(y + t * 0.18).toFixed(1)}Q${(x - t * 0.45).toFixed(1)} ${(y + cy).toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}Q${(x + t * 0.45).toFixed(1)} ${(y + cy).toFixed(1)} ${(x + t).toFixed(1)} ${(y + t * 0.18).toFixed(1)}`);
-          av.halo.setAttribute("d", av.el.getAttribute("d"));
+          // hacia dónde avanza la bandada en pantalla (la cabeza mira hacia allí)
+          if (!dirB) { const sb = enPantalla(vp, [P[0] + Math.sign(bd.v), P[1], P[2]]); dirB = sb[0] >= s[0] ? 1 : -1; }
+          av.ala = (av.ala || 0) + dtB * (bd.gaviota ? 4.5 : 8.5) * (1 + 1.2 * bd.susto);
+          // baten unas cuantas veces y planean un rato (las gaviotas, más); asustadas, no paran de batir
+          const plano = limitar((Math.sin(tt * (bd.gaviota ? 0.3 : 0.42) + av.fase * 2.3) - (bd.gaviota ? -0.2 : 0.2)) * 2.5) * (1 - limitar(bd.susto * 2));
+          const fA = av.ala + av.fase, alaIn = (1 - plano) * Math.sin(fA) + plano * (bd.gaviota ? 0.32 : 0.18);
+          // la mano del ala va con retraso respecto al brazo: al bajar se queda arriba y al subir, abajo
+          const alaOut = (1 - plano) * Math.sin(fA - 0.75) + plano * (bd.gaviota ? -0.45 : -0.1);
+          // al subir, cabecea hacia arriba; al bajar, hacia abajo
+          const sube = av.vy + 0.225 * Math.cos(tt * 0.9 + av.fase) + bd.susto * 0.6;
+          const gira = -dirB * Math.max(-0.3, Math.min(0.3, sube * 0.35));
+          const t = Math.min(16, Math.max(7, (bd.gaviota ? 380 : 340) / s[2]));
+          const d = rutaAve(s[0], s[1], t, dirB, gira, alaIn, alaOut, bd.gaviota);
+          av.el.setAttribute("d", d);
+          av.halo.setAttribute("d", d);
           av.el.style.opacity = av.halo.style.opacity = (o * 0.9).toFixed(3);
         }
       }
