@@ -309,7 +309,7 @@
     vAlt = h; vUV = aUV; vPos = p; vRio = gRio;
     // sombras de nubes que pasan con el viento, y niebla baja en los valles
     // (las nubes viajan hacia donde sopla el viento real, y hay más cuanto más cubierto está el cielo de Gijón)
-    vNube = smoothstep(0.62 - 0.2 * uCubierta, 0.86 - 0.18 * uCubierta, ruido(P * 0.028 - uDirV * uT * (0.03 + 0.07 * uViento))) * gSube;
+    vNube = smoothstep(0.64 - 0.14 * uCubierta, 0.84 - 0.1 * uCubierta, ruido(P * 0.028 - uDirV * uT * (0.03 + 0.07 * uViento))) * gSube;
     vValle = gValle * uNeblina;
     gl_Position = uVP * vec4(p + (uCam - p) * ${sesgo}, 1.0);
     // separación en pantalla (px) entre esta línea y la siguiente: a lo lejos se juntan y, por debajo de un par de
@@ -1244,11 +1244,38 @@
       return c;
     };
     const manchaTinta = mancha(COL.tinta), manchaPapel = mancha(COL.papel);
+    const lienzoNubes = document.createElement("canvas"), cN = lienzoNubes.getContext("2d");
+    let datosNubes = null;
+    const rgbDe = (col) => { const c = document.createElement("canvas"); c.width = c.height = 1; const g = c.getContext("2d"); g.fillStyle = col; g.fillRect(0, 0, 1, 1); return g.getImageData(0, 0, 1, 1).data; };
+    const rgbTinta = rgbDe(COL.tinta), rgbPapel = rgbDe(COL.papel);
+    // inversa de una matriz 4x4 (por columnas, como las de WebGL)
+    const inversa4 = (m) => {
+      const r = new Float32Array(16);
+      r[0] = m[5]*m[10]*m[15]-m[5]*m[11]*m[14]-m[9]*m[6]*m[15]+m[9]*m[7]*m[14]+m[13]*m[6]*m[11]-m[13]*m[7]*m[10];
+      r[4] = -m[4]*m[10]*m[15]+m[4]*m[11]*m[14]+m[8]*m[6]*m[15]-m[8]*m[7]*m[14]-m[12]*m[6]*m[11]+m[12]*m[7]*m[10];
+      r[8] = m[4]*m[9]*m[15]-m[4]*m[11]*m[13]-m[8]*m[5]*m[15]+m[8]*m[7]*m[13]+m[12]*m[5]*m[11]-m[12]*m[7]*m[9];
+      r[12] = -m[4]*m[9]*m[14]+m[4]*m[10]*m[13]+m[8]*m[5]*m[14]-m[8]*m[6]*m[13]-m[12]*m[5]*m[10]+m[12]*m[6]*m[9];
+      r[1] = -m[1]*m[10]*m[15]+m[1]*m[11]*m[14]+m[9]*m[2]*m[15]-m[9]*m[3]*m[14]-m[13]*m[2]*m[11]+m[13]*m[3]*m[10];
+      r[5] = m[0]*m[10]*m[15]-m[0]*m[11]*m[14]-m[8]*m[2]*m[15]+m[8]*m[3]*m[14]+m[12]*m[2]*m[11]-m[12]*m[3]*m[10];
+      r[9] = -m[0]*m[9]*m[15]+m[0]*m[11]*m[13]+m[8]*m[1]*m[15]-m[8]*m[3]*m[13]-m[12]*m[1]*m[11]+m[12]*m[3]*m[9];
+      r[13] = m[0]*m[9]*m[14]-m[0]*m[10]*m[13]-m[8]*m[1]*m[14]+m[8]*m[2]*m[13]+m[12]*m[1]*m[10]-m[12]*m[2]*m[9];
+      r[2] = m[1]*m[6]*m[15]-m[1]*m[7]*m[14]-m[5]*m[2]*m[15]+m[5]*m[3]*m[14]+m[13]*m[2]*m[7]-m[13]*m[3]*m[6];
+      r[6] = -m[0]*m[6]*m[15]+m[0]*m[7]*m[14]+m[4]*m[2]*m[15]-m[4]*m[3]*m[14]-m[12]*m[2]*m[7]+m[12]*m[3]*m[6];
+      r[10] = m[0]*m[5]*m[15]-m[0]*m[7]*m[13]-m[4]*m[1]*m[15]+m[4]*m[3]*m[13]+m[12]*m[1]*m[7]-m[12]*m[3]*m[5];
+      r[14] = -m[0]*m[5]*m[14]+m[0]*m[6]*m[13]+m[4]*m[1]*m[14]-m[4]*m[2]*m[13]-m[12]*m[1]*m[6]+m[12]*m[2]*m[5];
+      r[3] = -m[1]*m[6]*m[11]+m[1]*m[7]*m[10]+m[5]*m[2]*m[11]-m[5]*m[3]*m[10]-m[9]*m[2]*m[7]+m[9]*m[3]*m[6];
+      r[7] = m[0]*m[6]*m[11]-m[0]*m[7]*m[10]-m[4]*m[2]*m[11]+m[4]*m[3]*m[10]+m[8]*m[2]*m[7]-m[8]*m[3]*m[6];
+      r[11] = -m[0]*m[5]*m[11]+m[0]*m[7]*m[9]+m[4]*m[1]*m[11]-m[4]*m[3]*m[9]-m[8]*m[1]*m[7]+m[8]*m[3]*m[5];
+      r[15] = m[0]*m[5]*m[10]-m[0]*m[6]*m[9]-m[4]*m[1]*m[10]+m[4]*m[2]*m[9]+m[8]*m[1]*m[6]-m[8]*m[2]*m[5];
+      const det = m[0]*r[0]+m[1]*r[4]+m[2]*r[8]+m[3]*r[12];
+      for (let i = 0; i < 16; i++) r[i] /= det || 1;
+      return r;
+    };
     const deNoche = luz === "noche";
     // dónde hay nube: el mismo ruido que el shader usa para su sombra, para que cada nube vaya encima de su sombra
     const nubeJ = (X, Z, tt) => {
       const k = tt * (0.03 + 0.07 * vientoS), r = ruidoJ(X * 0.028 - dirV[0] * k, Z * 0.028 - dirV[1] * k);
-      const a = 0.62 - 0.2 * cubiertaS, b = 0.86 - 0.18 * cubiertaS;
+      const a = 0.64 - 0.14 * cubiertaS, b = 0.84 - 0.1 * cubiertaS;
       return suave(limitar((r - a) / (b - a)));
     };
 
@@ -1667,26 +1694,56 @@
 
       // nubes: bancos blandos que flotan sobre la sierra y viajan con el viento real, cada uno encima de su sombra;
       // de día tapan las líneas como algodón, de noche se ven pálidas a la luz de la luna
+      // (se calcula la densidad en cada píxel de un lienzo pequeño, a 1/8: la visual corta la capa de nubes y allí se mira
+      // el campo; luego se amplía con suavizado, así salen bancos continuos de borde blando y no manchas sueltas)
       {
-        const H = 5.5, sx = (SOL[0] / SOL[1]) * H, sz = (SOL[2] / SOL[1]) * H, PASO = 3.2;
-        const x0 = Math.floor((ojo[0] - 44) / PASO) * PASO, z0 = Math.floor((ojo[2] - 70) / PASO) * PASO;
-        for (let Z = z0; Z < ojo[2] + 4; Z += PASO) for (let X = x0; X < ojo[0] + 44; X += PASO) {
-          const az = azarD(Math.round(X / PASO) * 13 + Math.round(Z / PASO) * 71);
-          const Sx = X + (az - 0.5) * PASO, Sz = Z + (azarD(az * 977) - 0.5) * PASO;
-          const d = nubeJ(Sx, Sz, tt);
-          if (d < 0.06) continue;
-          const C = [Sx + sx, H + alturaJ(Sx, Sz) * EXAG * 0.35 + az * 1.2, Sz + sz];
-          const o = nieblaO(C);
-          if (o < 0.05) continue;
-          const s = enPantalla(vp, C);
-          if (s[2] < 0.5) continue;
-          const b = enPantalla(vp, [C[0] + (1.9 + 1.6 * az) * (0.5 + 0.5 * d), C[1], C[2]]);
-          const r = Math.hypot(b[0] - s[0], b[1] - s[1]);
-          if (r < 2 || s[0] + r < 0 || s[0] - r > vw || s[1] + r < CABECERA || s[1] - r > vh) continue;
-          cP.globalAlpha = o * d * (deNoche ? 0.075 : 0.3);
-          cP.drawImage(deNoche ? manchaTinta : manchaPapel, s[0] - r, s[1] - r * 0.72, 2 * r, 1.44 * r);
+        const R8 = vw > 1200 ? 10 : 8, cw = Math.ceil(vw / R8), ch = Math.ceil(vh / R8);
+        if (lienzoNubes.width !== cw || lienzoNubes.height !== ch) { lienzoNubes.width = cw; lienzoNubes.height = ch; datosNubes = null; }
+        datosNubes ||= cN.createImageData(cw, ch);
+        // de día: algodón (papel) con la panza hacia la sombra algo más oscura; de noche: pálidas (tinta) y la sombra se apaga
+        const D = datosNubes.data, iv = inversa4(vp), rgb = deNoche ? rgbTinta : rgbPapel, rgbS = deNoche ? rgbPapel : rgbTinta;
+        const H = 7, sx = (SOL[0] / SOL[1]) * H, sz = (SOL[2] / SOL[1]) * H;
+        const k = tt * (0.03 + 0.07 * vientoS), a0 = 0.64 - 0.14 * cubiertaS, b0 = 0.84 - 0.1 * cubiertaS;
+        // cada píxel deshace la proyección en el plano cercano y en el lejano (sin crear listas: va a miles por fotograma)
+        const hc = (c, ny, nz) => iv[4 + c] * ny + iv[8 + c] * nz + iv[12 + c];
+        const campoN = (x, z) => ruidoJ(x * 0.028 - dirV[0] * k, z * 0.028 - dirV[1] * k) + 0.14 * (ruidoJ(x * 0.11 + 5.3 - dirV[0] * k * 2, z * 0.11 - 2.1 - dirV[1] * k * 2) - 0.5);
+        let hay = false;
+        for (let j = 0; j < ch; j++) {
+          const ny = 1 - ((j + 0.5) / ch) * 2;
+          const n0 = hc(0, ny, -1), n1 = hc(1, ny, -1), n2 = hc(2, ny, -1), n3 = hc(3, ny, -1);
+          const f0 = hc(0, ny, 1), f1 = hc(1, ny, 1), f2 = hc(2, ny, 1), f3 = hc(3, ny, 1);
+          for (let i = 0; i < cw; i++) {
+            const nx = ((i + 0.5) / cw) * 2 - 1, q = (j * cw + i) * 4;
+            let al = 0;
+            const wn = iv[3] * nx + n3, wf = iv[3] * nx + f3;
+            const ax = (iv[0] * nx + n0) / wn, ay = (iv[1] * nx + n1) / wn, azz = (iv[2] * nx + n2) / wn;
+            const dy = (iv[1] * nx + f1) / wf - ay;
+            if (ay > H && dy < -1e-6) {
+              const t = (H - ay) / dy, X = ax + t * ((iv[0] * nx + f0) / wf - ax), Z = azz + t * ((iv[2] * nx + f2) / wf - azz);
+              const o = nieblaO([X, H, Z]);
+              if (o > 0.02) {
+                // el mismo campo que la sombra del shader (más un poco de detalle en el borde), medido bajo la nube
+                const Sx = X - sx, Sz = Z - sz;
+                const r = campoN(Sx, Sz), d = suave(limitar((r - a0) / (b0 - a0)));
+                if (d > 0.005) {
+                  // si hacia el sol hay más nube que aquí, este trozo queda a la sombra de su propio banco
+                  const rL = campoN(Sx + SOL[0] * 3.5, Sz + SOL[2] * 3.5), sombra = limitar((rL - r) * 7) * 0.35 * d;
+                  al = Math.pow(d, 0.75) * o;
+                  D[q] = rgb[0] + (rgbS[0] - rgb[0]) * sombra; D[q + 1] = rgb[1] + (rgbS[1] - rgb[1]) * sombra; D[q + 2] = rgb[2] + (rgbS[2] - rgb[2]) * sombra;
+                }
+              }
+            }
+            D[q + 3] = al * 255;
+            if (al > 0.01) hay = true;
+          }
         }
-        cP.globalAlpha = 1;
+        if (hay) {
+          cN.putImageData(datosNubes, 0, 0);
+          cP.globalAlpha = deNoche ? 0.28 : 0.68;
+          cP.imageSmoothingEnabled = true; cP.imageSmoothingQuality = "high";
+          cP.drawImage(lienzoNubes, 0, 0, cw * R8, ch * R8);
+          cP.globalAlpha = 1;
+        }
       }
 
       // firma en tinta sobre el acantilado, que se escribe al llegar a la costa
