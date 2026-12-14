@@ -3,6 +3,27 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
+  // scroll con inercia (Lenis, el mismo ajuste que la web de Glassbar): solo con ratón y sin «reducir movimiento»
+  const lenis = window.Lenis && matchMedia("(pointer: fine)").matches && !matchMedia("(prefers-reduced-motion: reduce)").matches
+    ? new window.Lenis({ duration: 1.05, prevent: (n) => !!n.closest?.("dialog,[data-lenis-prevent]") }) : null;
+  if (lenis) {
+    window.__lenis = lenis;
+    const bucle = (t) => { lenis.raf(t); requestAnimationFrame(bucle); };
+    requestAnimationFrame(bucle);
+    // enlaces internos que nadie más gobierna (índices, «saltar al contenido»): también con inercia
+    document.addEventListener("click", (e) => {
+      const a = e.target.closest?.('a[href^="#"]');
+      if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      const id = decodeURIComponent(a.getAttribute("href").slice(1));
+      const el = id ? document.getElementById(id) : document.body;
+      if (!el) return;
+      e.preventDefault();
+      if (id) history.pushState(null, "", "#" + id);
+      lenis.scrollTo(id ? el : 0, { offset: -((cabecera && cabecera.offsetHeight) || 0) - 16 });
+      if (id && el.matches("#contenido, main")) el.focus?.({ preventScroll: true });
+    });
+  }
+
   // menú en móvil
   const cabecera = $(".cabecera");
   const boton = $(".nav-boton");
@@ -65,6 +86,7 @@
       i = enlaces.filter((x) => !x.hidden).indexOf(a);
       mostrar();
       visor.showModal();
+      lenis?.stop();
     })));
     $$("[data-paso]", visor).forEach((b) => b.addEventListener("click", () => { i += Number(b.dataset.paso); mostrar(); }));
     $(".visor__cerrar", visor).addEventListener("click", () => visor.close());
@@ -73,7 +95,7 @@
       if (e.key === "ArrowRight") { i++; mostrar(); }
       if (e.key === "ArrowLeft") { i--; mostrar(); }
     });
-    visor.addEventListener("close", () => { img.removeAttribute("src"); });
+    visor.addEventListener("close", () => { img.removeAttribute("src"); lenis?.start(); });
   }
 
   // filtros de la galería

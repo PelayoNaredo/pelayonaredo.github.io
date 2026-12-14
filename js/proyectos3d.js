@@ -45,7 +45,7 @@
   const mm = (...ms) => ms.reduce((a, b) => M4.mul(a, b));
 
   /* ---------- dónde está cada maqueta: en zigzag, como el sendero de la portada ---------- */
-  const SITIOS = [null, [0, 0, 620], [900, 0, -620], [1800, 0, 620], [2700, 0, -620], [3600, 0, 620], [4500, 0, -620]];
+  const SITIOS = [null, [0, 0, 800], [900, 0, -800], [1800, 0, 800], [2700, 0, -800], [3600, 0, 800], [4500, 0, -800]];
   const BASE = SITIOS.map((s) => s && M4.tras(s[0], s[1], s[2]));
   const NOMBRES = ["", "Glassbar", "PocketCode", "Luces y sombras", "NanamiTV", "AGP", "Las primeras webs"];
   const ANOS = ["2023–2026", "2026", "2025–2026", "2026", "2026", "2025", "2023"];
@@ -228,8 +228,8 @@
   ];
 
   /* ---------- el terreno: las colinas de la portada, con una maqueta en cada cima ---------- */
-  const T0 = { x0: -1200, x1: 5700, z0: -2160, z1: 2160, paso: 30 };
-  const ISLA = [2250, 0, 2100, 3400], ISLA_E = 1.62;      // óvalo en planta donde se acaba el mapa
+  const T0 = { x0: -1200, x1: 5700, z0: -2400, z1: 2400, paso: 30 };
+  const ISLA = [2250, 0, 2100, 3400], ISLA_E = 1.4;      // óvalo en planta donde se acaba el mapa
   const ruido = (() => {
     const h = (i, j) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
     const v = (x, z) => { const i = Math.floor(x), j = Math.floor(z), fx = x - i, fz = z - j, u = fx * fx * (3 - 2 * fx), w = fz * fz * (3 - 2 * fz); return mezclar(mezclar(h(i, j), h(i + 1, j), u), mezclar(h(i, j + 1), h(i + 1, j + 1), u), w); };
@@ -302,7 +302,7 @@
   ];
   const VISTAS_M = [
     { yaw: -6, pitch: 46, obj: [2300, -60, 160], w: 5600, h: 4200 },
-    V(1, 20, 300, 60, 13, 8, 1240, 980), V(2, 0, 290, 50, 14, 8, 1240, 1000), V(3, -20, 330, 80, 12, 8, 1240, 1000),
+    V(1, 20, 300, 60, 13, 8, 1240, 980), V(2, 70, 290, 50, 14, 8, 1440, 1160), V(3, -20, 330, 80, 12, 8, 1240, 1000),
     V(4, -60, 250, 40, 14, 9, 1320, 1000), V(5, 0, 250, 40, 12, 10, 1360, 1000), V(6, 0, 300, 70, 14, 8, 1160, 1000),
   ];
   const FOV = 20 * RAD;
@@ -444,7 +444,7 @@
       el("circle", { class: "rot3d__aro", r: 13 }, cajaG);
       el("text", { class: "rot3d__num", y: 4.8, "text-anchor": "middle" }, cajaG).textContent = k;
       const tx = el("text", { class: "rot3d__texto", x: 21, y: 4 }, cajaG); tx.textContent = NOMBRES[k].toUpperCase();
-      g.addEventListener("click", () => { const d = paradas.find((p) => +p.dataset.estado === k); if (d) d.scrollIntoView({ behavior: reducir ? "auto" : "smooth", block: "start" }); });
+      g.addEventListener("click", () => { const d = paradas.find((p) => +p.dataset.estado === k); if (!d) return; if (window.__lenis) window.__lenis.scrollTo(d, { offset: -70 }); else d.scrollIntoView({ behavior: reducir ? "auto" : "smooth", block: "start" }); });
       GLOBOS.push({ k, g, linea, punto, caja: cajaG, vis: -1 });
     }
     etq = el("text", { class: "rot3d__texto rot3d__sobre" }, capa); etq.style.display = "none";

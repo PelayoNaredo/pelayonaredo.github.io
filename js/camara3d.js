@@ -561,6 +561,14 @@
   let W = 1, H = 1, dpr = 1, t0 = performance.now(), intro = 0, tPrev = 0;
   let girY = 0, girP = 0, arrastrando = false, lamAnt = -1, apAnt = -1;
   const E = {};
+  // lo que tapa la esquina baja de la ventana (cajetín y botones): los rótulos no se meten debajo
+  let tapas = [], cuentaT = 0;
+  const medirTapas = () => {
+    const v = ventana.getBoundingClientRect();
+    tapas = [...ventana.closest(".plano__escena, .plano")?.querySelectorAll(".plano__cajetin, .plano__modo") || []]
+      .map((e) => e.getBoundingClientRect()).filter((r) => r.width)
+      .map((r) => [r.left - v.left - 6, r.top - v.top - 6, r.right - v.left + 6, r.bottom - v.top + 6]);
+  };
   function medir() {
     const r = ventana.getBoundingClientRect();
     W = Math.max(1, r.width); H = Math.max(1, r.height); dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -793,8 +801,10 @@
       }
       if (!movido) break;
     }
+    if (cuentaT++ % 30 === 0) medirTapas();
     for (const r of vivos) {
       r.cx = Math.max(6 - r.b[0], Math.min(W - 6 - r.b[2], r.cx)); r.cy = Math.max(8 - r.b[1], Math.min(H - 8 - r.b[3], r.cy));
+      for (const t of tapas) if (r.cx + r.b[2] > t[0] && r.cx + r.b[0] < t[2] && r.cy + r.b[3] > t[1] && r.cy + r.b[1] < t[3]) r.cy = t[1] - r.b[3];
       const ox = r.cx - r.x, oy = r.cy - r.y, L = Math.hypot(ox, oy) || 1, rr = r.n ? (estrecho ? 10 : 13) : 0;
       r.linea.setAttribute("x1", r.x.toFixed(1)); r.linea.setAttribute("y1", r.y.toFixed(1));
       r.linea.setAttribute("x2", (r.cx - ox / L * rr).toFixed(1)); r.linea.setAttribute("y2", (r.cy - oy / L * rr).toFixed(1));
